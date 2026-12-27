@@ -98,6 +98,45 @@ async function detail(x) {
   }, 'dtl');
   await flush(); if (page === 'view' && cur === x.id) { const y = $('#mn').scrollTop; view(x.id); $('#mn').scrollTop = y; }
 }
+// ---------- ضم فصول في فصل واحد ----------
+const headed = h => { const f = doc(h).firstElementChild; return !!f && f.dataset.k === 'hd'; }; // أوله عنوان فرعي: يعني اتضم قبل كده
+// البيانات المجمعة: أقدم تاريخ، وكل الكلمات الدلالية من غير تكرار، والنصوص المختلفة جنب بعض، وغير كده أول قيمة مكتوبة
+function joinM(ms) {
+  const r = { ...ms[0] }, all = k => ms.map(m => m[k]).filter(v => v !== undefined && v !== '');
+  for (const f of D.f) { const v = all(f.id); if (!v.length) continue; r[f.id] = f.t === 'tags' ? [...new Set(v.flat())] : f.t === 'text' ? [...new Set(v)].join('، ') : f.t === 'date' ? [...v].sort()[0] : v[0]; }
+  const e = all('ev').filter(evOk).sort((a, b) => evKey(a) - evKey(b))[0]; if (e) r.ev = e; else delete r.ev; return r;
+}
+async function joinSheet(x) {
+  const c = plain.get(x.id), own = cleanT(c.t), rest = chapters().filter(y => y !== x), st = { t: own, h: !!own && !headed(c.h), l: [] };
+  for (;;) {
+    const v = await sheet(`<h2>ضم فصول</h2><div class="lb">عنوان الفصل المدمج</div><div class="fld"><input id="mt" aria-label="عنوان الفصل المدمج" autocomplete="off"></div>${own ? `<label class="occ"><input type="checkbox" id="mh"><span>«${escH(own)}» يبقى عنوان فرعي في أول الفصل</span></label>` : ''}
+      ${rest.length ? `<div class="lb">الفصول اللي هتتضم تحته</div><p>دوس عليها بالترتيب اللي عايزه.</p>${rest.length > 8 ? '<div class="fld"><input id="mq" placeholder="دور على فصل" aria-label="دور على فصل" autocomplete="off"></div>' : ''}<div class="jl">${rest.map(y => `<button class="po" data-j="${y.id}" data-n="${escH(bare(ttl(y)))}" role="checkbox"><span class="bx"></span><span>${escH(ttl(y))}</span>${evOf(y) ? `<small>${evNice(evOf(y))}</small>` : ''}</button>`).join('')}</div>` : ''}
+      <div class="btns"><button class="btn p" data-v="1" id="mb"></button><button class="btn" data-v="">إلغاء</button></div>`, l => {
+      const q = l.querySelector('#mq'), mh = l.querySelector('#mh'), t = l.querySelector('#mt'), b = l.querySelector('#mb');
+      const draw = () => { l.querySelectorAll('[data-j]').forEach(z => { const i = st.l.indexOf(z.dataset.j); z.classList.toggle('on', i >= 0); z.setAttribute('aria-checked', i >= 0); z.firstElementChild.textContent = i < 0 ? '' : num(i + 1); }); b.textContent = st.l.length ? `ضم ${num(st.l.length)}` : 'احفظ العنوان بس'; };
+      t.value = st.t; t.onfocus = () => t.select(); t.oninput = () => st.t = t.value; if (mh) { mh.checked = st.h; mh.onchange = () => st.h = mh.checked; }
+      if (q) q.oninput = () => l.querySelectorAll('[data-j]').forEach(z => z.hidden = !z.dataset.n.includes(bare(q.value)));
+      l.querySelectorAll('[data-j]').forEach(z => z.onclick = () => { st.l = st.l.includes(z.dataset.j) ? st.l.filter(i => i !== z.dataset.j) : [...st.l, z.dataset.j]; draw(); }); draw(); });
+    if (!v) return; const l = st.l.map(find), t = cleanT(st.t.trim()); if (!t) { toast('اكتب عنوان الفصل المدمج'); continue; }
+    if (!l.length && !st.h && t === own) { toast('مفيش حاجة اتغيرت'); continue; }
+    const d = draft && [x, ...l].find(y => y.id === draft.id); if (d) return toast(`فيه كتابة ما اتحفظتش في «${ttl(d)}»، احفظها الأول`);
+    if (l.length && !await ask(`ضم ${num(l.length + 1)} فصول؟`, `<b>${escH(t)}</b><br>${[st.h || !headed(c.h) ? own : 'المكتوب فيه دلوقتي', ...l.map(y => cleanT(plain.get(y.id).t) || 'بدون عنوان')].filter(Boolean).map((n, i) => `${i + 1}. ${escH(n)}`).join('<br>')}<br><br>الفصول اللي اتضمت مش هتبقى لوحدها في القايمة، ومقالاتك اللي قدامها هترجع فاضية.`, 'ضم')) continue;
+    return joinAll(x, t, st.h, l);
+  }
+}
+async function joinAll(x, t, h, l) {
+  await flush(); const old = JSON.stringify(S), pl = new Map([...plain].map(([k, v]) => [k, { ...v }])), c = plain.get(x.id), cs = l.map(y => plain.get(y.id)), prev = dictNow();
+  const hd = n => { const p = document.createElement('p'); p.dataset.k = 'hd'; p.textContent = n; return p; }, r = doc(c.h); if (h) r.prepend(hd(cleanT(c.t)));
+  cs.forEach(k => { const n = cleanT(k.t); if (n) r.append(hd(n)); r.append(...doc(k.h).childNodes); });
+  busy(1);
+  try {
+    if (!D.sym.some(k => k.id === 'hd')) { const z = { ...SYM().find(k => k.id === 'hd') }; if ([...D.sym, ...D.tracks].some(k => k.s === z.s)) z.s = ''; D.sym.push(z); D.prev = prev; S.dict = await sealB(D); css(); }
+    tidy(r, D); wrap(scan(r, live(D).filter(w => !w.ask))); markRuns(r); c.t = t; const m = joinM([c, ...cs].map(k => k.m || {})); if (Object.keys(m).length) c.m = m; else delete c.m;
+    c.cr = Math.min(...[c, ...cs].map(k => k.cr || Infinity)); if (c.cr === Infinity) delete c.cr; c.up = Date.now(); await setRoot(x, r); grow(x, words(c.b));
+    for (const y of l) { if (stock(y)) S.items = S.items.filter(z => z !== y); else delete y.p; plain.delete(y.id); }
+  } finally { busy(0); }
+  if (!persist()) { S = JSON.parse(old); plain = pl; return home(); } before = old; view(x.id); toast(l.length ? `اتضموا في فصل واحد` : 'اتحفظ');
+}
 const TN = { text: 'نص', number: 'رقم', date: 'تاريخ', tags: 'كلمات', choice: 'اختيار من قايمة', bool: 'نعم/لا' };
 async function fieldsSheet() {
   for (;;) {

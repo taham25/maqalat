@@ -88,3 +88,4 @@ input[type=date]{min-height:48px}
 .yr{font-size:14px;font-weight:700;color:var(--acc);padding:16px 0 4px}
 .ver{font-size:12px;font-weight:500;color:var(--mut);padding:8px;margin:6px 0 0;margin-inline-end:auto;border-radius:8px;font-variant-numeric:tabular-nums}.ver.nw{background:var(--acc);color:var(--on);padding:3px 9px;margin-inline-start:8px;white-space:nowrap}header h1:has(+.ver){flex:none}
 .dl.ed_{display:flex;margin-bottom:0}.dl.ed_ b{color:var(--acc);font-weight:600}.dl.ed_+.dl{min-height:34px}
+.jl{max-height:46vh;overflow:auto;border:1.5px solid var(--line);border-radius:12px;margin-bottom:12px}.jl .po[hidden]{display:none}.jl .bx{font-size:13px;font-weight:700;border-radius:50%;width:26px;height:26px}
