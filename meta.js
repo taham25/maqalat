@@ -32,17 +32,17 @@ function filterBar() {
   const ok = { p: new Set(opts('p').map(i => i[0])), k: new Set(opts('k').map(i => i[0])) }; if (D.q) { for (const g of ['p', 'k']) D.q[g] = D.q[g].filter(v => ok[g].has(v)); if (!D.q.p.length && !D.q.k.length) delete D.q; }
   let on = null; const dp = $('#dp'), ds = $('#ds'), has = (g, v) => !!D.q && D.q[g].includes(v), flip = (g, v) => { const q = D.q || (D.q = { p: [], k: [] }); q[g] = q[g].includes(v) ? q[g].filter(z => z !== v) : [...q[g], v]; if (!q.p.length && !q.k.length) delete D.q; later(() => saveDict()); bar(); paintList(); place(); };
   const place = () => { if (on) dp.style.top = ds.getBoundingClientRect().bottom + 6 + 'px'; };
-  const show = g => { on = g; bar(); dp.hidden = !g; ddClose = g ? () => show(null) : null; if (g) { $('#mn').scrollTop = 0; place(); pickList(dp, { ph: g === 'p' ? 'دور على شخص' : 'دور على كلمة', items: () => opts(g), has: v => has(g, v), flip: v => flip(g, v) }); } };
+  const show = g => { on = g; bar(); dp.hidden = !g; ddClose = g ? () => show(null) : null; if (g) { ($('#sm') || $('#mn')).scrollTop = 0; place(); pickList(dp, { ph: g === 'p' ? 'دور على شخص' : 'دور على كلمة', items: () => opts(g), has: v => has(g, v), flip: v => flip(g, v) }); } };
   const bar = () => { ds.innerHTML = ['p', 'k'].filter(g => ok[g].size).map(g => `<button class="ddb${on === g ? ' op' : ''}" data-g="${g}" aria-expanded="${on === g}"><span>${T[g]}${D.q && D.q[g].length ? ` (${num(D.q[g].length)})` : ''}</span>${ic('dn')}</button>`).join('');
     $('#cs').innerHTML = D.q ? ['p', 'k'].flatMap(g => D.q[g].map(v => `<button class="chip" data-g="${g}" data-x="${escH(v)}" aria-label="شيل ${escH(g === 'p' ? wordOf(v).w : v)}">${escH(g === 'p' ? wordOf(v).w : v)}${ic('x')}</button>`)).join('') : '';
     ds.querySelectorAll('[data-g]').forEach(b => b.onclick = e => { e.stopPropagation(); show(on === b.dataset.g ? null : b.dataset.g); }); $('#cs').querySelectorAll('[data-g]').forEach(b => b.onclick = e => { e.stopPropagation(); const g = on; flip(b.dataset.g, b.dataset.x); if (g) show(g); }); };
-  dp.onclick = e => e.stopPropagation(); app.firstElementChild.addEventListener('click', e => { if (on && !dp.contains(e.target)) { e.stopPropagation(); e.preventDefault(); show(null); } }, true); bar();
+  dp.onclick = e => e.stopPropagation(); $('#ds').parentElement.parentElement.addEventListener('click', e => { if (on && !dp.contains(e.target)) { e.stopPropagation(); e.preventDefault(); show(null); } }, true); bar();
 }
 // ---------- الترتيب: سحب أو رقم ----------
 function orderPage() {
   page = 'order'; ddClose = null; const o = open_();
   app.innerHTML = `<div class="page"><header class="sub"><button class="ic" id="bk" aria-label="رجوع">${ic('back')}</button><h1>رتّب ${U().thes}</h1><button class="hs" id="ok">تم</button></header><main id="mn"><p class="tip">اسحب من المقبض، أو دوس على الرقم واكتب الجديد.</p><div id="ol"></div></main>${quickBtn()}</div>`;
-  $('#bk').onclick = $('#ok').onclick = home; if (o) $('#qk').onclick = quick; const ol = $('#ol'), mn = $('#mn');
+  $('#bk').onclick = $('#ok').onclick = home; if (o && $('#qk')) $('#qk').onclick = quick; const ol = $('#ol'), mn = $('#mn');
   const draw = f => { const l = docs(); ol.innerHTML = l.map((x, i) => `<div class="or" data-id="${x.id}"><input class="on_" type="number" inputmode="numeric" min="1" max="${l.length}" value="${i + 1}" aria-label="رقم ${escH(cleanT(plain.get(x.id).t) || U().the)}"><b>${escH((o ? cleanT(plain.get(x.id).t) : plain.get(x.id).t) || 'بدون عنوان')}</b><button class="ic gr" aria-label="انقل بالسحب أو بالأسهم">${ic('grip')}</button></div>`).join('');
     ol.querySelectorAll('.or').forEach(r => { const x = find(r.dataset.id), n = r.querySelector('.on_'), g = r.querySelector('.gr'); n.onfocus = () => n.select(); n.onkeydown = e => { if (e.key === 'Enter') n.blur(); };
       n.onchange = () => { const v = Math.round(+n.value), y = mn.scrollTop; if (v >= 1) { moveTo(x, v); persist(); } draw(x.id); mn.scrollTop = y; const t = ol.querySelector('.hl'); if (t) t.scrollIntoView({ block: 'nearest' }); };
@@ -52,7 +52,7 @@ function orderPage() {
         const auto = () => { const b = mn.getBoundingClientRect(), d = Y < b.top + 70 ? -9 : Y > b.bottom - 90 ? 9 : 0; if (d) { const y = mn.scrollTop; mn.scrollTop += d; if (mn.scrollTop !== y) step(); } raf = requestAnimationFrame(auto); };
         const mv = z => { if (z.pointerId === e.pointerId) { Y = z.clientY; step(); } }, up = z => { if (z.pointerId !== e.pointerId) return; cancelAnimationFrame(raf); for (const [k, f] of [['pointermove', mv], ['pointerup', up], ['pointercancel', up]]) document.removeEventListener(k, f); if (!ol.isConnected) return; r.classList.remove('dr'); setOrder([...ol.children].map(c => find(c.dataset.id))); persist(); };
         document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up); auto(); }; if (f === x.id) r.classList.add('hl'); }); };
-  draw();
+  draw(); if (wide()) WIDE.page();
 }
 // ---------- تفاصيل الفصل أو المقال: كل حاجة بتتحفظ أول ما تتغير ----------
 async function detail(x) {
@@ -74,7 +74,7 @@ async function detail(x) {
     l.querySelectorAll('[data-td]').forEach(h => { const f = h.dataset.td, w = l.querySelector(`[data-tc="${f}"]`); let op = 0; const has = t => tagsOf(x, f).includes(t), flip = t => { c.m[f] = has(t) ? tagsOf(x, f).filter(z => z !== t) : [...tagsOf(x, f), t]; keep(); chips(); };
       const chips = () => { w.innerHTML = tagsOf(x, f).map(t => `<button class="chip" data-t="${escH(t)}" aria-label="شيل ${escH(t)}">${escH(t)}${ic('x')}</button>`).join(''); w.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { flip(b.dataset.t); if (op) list(); }); }, list = () => pickList(h.lastElementChild, { ph: 'دور أو اكتب كلمة جديدة', items: () => allTags(f).map(([t, k]) => [t, t, k]), has, flip, make: t => has(t) || flip(t) });
       h.innerHTML = `<button class="ddb"><span>اختار أو أضف</span>${ic('dn')}</button><div class="inl" hidden></div>`; h.firstElementChild.onclick = () => { op = !op; h.firstElementChild.classList.toggle('op', op); h.lastElementChild.hidden = !op; if (op) { list(); h.scrollIntoView({ block: 'nearest' }); } }; chips(); });
-  });
+  }, 'dtl');
   await flush(); if (page === 'view' && cur === x.id) { const y = $('#mn').scrollTop; view(x.id); $('#mn').scrollTop = y; }
 }
 const TN = { text: 'نص', number: 'رقم', date: 'تاريخ', tags: 'كلمات', choice: 'اختيار من قايمة', bool: 'نعم/لا' };

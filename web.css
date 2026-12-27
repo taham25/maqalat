@@ -1,5 +1,6 @@
 .sec{-webkit-text-security:disc}
 .row,.it,.po,.ddb,.chip,.btn,.ic,.fab,.qk,.hb,.hs{cursor:pointer}
+.row.on b{color:inherit}
 @media(hover:hover){.row:hover b{color:var(--acc)}.ic:hover,.it:hover,.po:hover,.tb button:hover{background:var(--line)}.btn:hover,.fab:hover,.hs:hover,.hb:hover,.ddb:hover{filter:brightness(.95)}}
-@media(min-width:900px){:root{--gx:calc((100vw - 860px)/2)}.page{max-width:860px;margin:0 auto}.fab{inset-inline-start:calc(20px + var(--gx))}.qk{inset-inline-end:calc(20px + var(--gx))}.ddp{left:calc(20px + var(--gx));right:calc(20px + var(--gx))}
+@media(min-width:900px) and (max-width:999px){:root{--gx:calc((100vw - 860px)/2)}.page{max-width:860px;margin:0 auto}.fab{inset-inline-start:calc(20px + var(--gx))}.qk{inset-inline-end:calc(20px + var(--gx))}.ddp{left:calc(20px + var(--gx));right:calc(20px + var(--gx))}
 #layer:not(:empty){align-items:center}#layer.clr:not(:empty){align-items:flex-end}.sheet{max-width:580px;margin:0 auto;border-radius:20px;padding:26px 28px}#layer.clr .sheet{border-radius:20px 20px 0 0}.page.view main{padding-inline:max(var(--mg),48px)}.ed{padding-inline:max(var(--mg),48px)}.ttl{padding-inline:max(var(--mg),48px)}}

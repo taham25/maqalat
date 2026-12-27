@@ -75,31 +75,36 @@ layer.onclick = e => { if (e.target === layer && sheetDone) sheetDone(null); };
 const ask = (h, p, yes, danger) => sheet(`<h2>${h}</h2><p>${p}</p><div class="btns"><button class="btn ${danger ? 'd' : 'p'}" data-v="1">${yes}</button><button class="btn" data-v="">إلغاء</button></div>`);
 
 // ---------- الشاشات ----------
-const quickBtn = () => open_() ? `<button class="qk" id="qk" aria-label="تبديل">${ic('swap')}</button>` : '';
+// الشاشة العريضة (نسخة الويب بس): القايمة بتفضل ثابتة في #side، وباقي الشاشات بتتفتح جنبها
+const wide = () => !!window.WIDE && WIDE.on();
+const quickBtn = () => open_() && !wide() ? `<button class="qk" id="qk" aria-label="تبديل">${ic('swap')}</button>` : '';
 function home() {
-  page = 'home'; cur = null; ed = null; ddClose = null; look(); if (D.q && !Array.isArray(D.q.p)) delete D.q;
-  const o = open_(), u = U();
-  app.innerHTML = `<div class="page"><header><h1>${o ? 'الفصول' : 'مقالات'}</h1>${docs().length > 1 ? `<button class="hb" id="or">${ic('sort')}رتّب</button>` : ''}<button class="ic" id="dk" aria-label="القاموس">${ic('book')}</button><button class="ic" id="st" aria-label="الإعدادات">${ic('set')}</button></header>
-  <main id="mn"><div class="dds" id="ds"></div><div class="chips" id="cs"></div><div id="ls"></div></main><div class="ddp" id="dp" hidden></div>
-  <button class="fab" id="add">${ic('plus')}${u.a} جديد</button>${quickBtn()}</div>`;
-  $('#st').onclick = settings; $('#add').onclick = () => o ? newChapter() : edit(null); $('#dk').onclick = dictSheet; if ($('#or')) $('#or').onclick = orderPage; if (o) $('#qk').onclick = quick;
+  page = 'home'; cur = null; ed = null; look(); if (wide()) return WIDE.home(); listPage(app);
+}
+function listPage(box) {
+  ddClose = null; if (D.q && !Array.isArray(D.q.p)) delete D.q;
+  const o = open_(), u = U(), w = box !== app, go = w ? WIDE.nav : f => f(), add = `<button class="fab" id="add">${ic('plus')}${u.a} جديد</button>`, sw = o ? `<button class="qk" id="qk" aria-label="تبديل">${ic('swap')}</button>` : '';
+  box.innerHTML = `<div class="${w ? 'sd' : 'page'}"><header><h1>${o ? 'الفصول' : 'مقالات'}</h1>${docs().length > 1 ? `<button class="hb" id="or">${ic('sort')}رتّب</button>` : ''}<button class="ic" id="dk" aria-label="القاموس">${ic('book')}</button><button class="ic" id="st" aria-label="الإعدادات">${ic('set')}</button></header>
+  <main id="${w ? 'sm' : 'mn'}"><div class="dds" id="ds"></div><div class="chips" id="cs"></div><div id="ls"></div></main><div class="ddp" id="dp" hidden></div>
+  ${w ? `<footer>${add}${sw}</footer>` : add + sw}</div>`;
+  $('#st').onclick = () => go(settings); $('#add').onclick = () => go(() => o ? newChapter() : edit(null)); $('#dk').onclick = w ? WIDE.dict : dictSheet; if ($('#or')) $('#or').onclick = () => go(orderPage); if (o) $('#qk').onclick = quick;
   filterBar(); paintList();
 }
 function paintList() {
   const o = open_(), all = docs(), list = all.filter(x => hit(x, D.q)), on = D.q && (D.q.p.length || D.q.k.length);
   $('#ls').innerHTML = (on ? `<div class="cntr">${num(list.length)} من ${num(all.length)}</div>` : '') + (list.map(x => { const c = plain.get(x.id), who = byType(c, 'p').filter(z => z.w.id !== 'me').slice(0, 4).map(z => z.w.w).join('، ');
     return o ? `<button class="row ch" data-id="${x.id}"><b>${escH(ttl(x))}</b><small>${num(words(c.b))} كلمة${who ? '، ' + escH(who) : ''}</small></button>` : `<button class="row" data-id="${x.id}"><b>${escH(ttl(x))}</b><span>${escH(c.b.slice(0, 200))}</span></button>`; }).join('') || `<p class="empty">${on ? `مفيش ${U().a} فيه كل اللي اخترته.` : o ? 'لسه مفيش فصول.<br>ابدأ بأول فصل.' : 'مفيش مقالات.'}</p>`);
-  app.querySelectorAll('.row').forEach(r => r.onclick = () => view(r.dataset.id));
+  $('#ls').querySelectorAll('.row').forEach(r => { r.onclick = () => wide() ? WIDE.nav(() => view(r.dataset.id)) : view(r.dataset.id); if (r.dataset.id === cur && wide()) { r.classList.add('on'); r.setAttribute('aria-current', 'page'); } });
 }
 function view(id) {
   page = 'view'; cur = id; ed = null; look(); const x = find(id), c = plain.get(id);
   app.innerHTML = `<div class="page view"><header class="sub"><button class="ic" id="bk" aria-label="رجوع">${ic('back')}</button><h1></h1><button class="ic" id="aa" aria-label="شكل القراءة">Aa</button><button class="ic" id="ed" aria-label="تعديل">${ic('pen')}</button><button class="ic" id="mo" aria-label="خيارات">${ic('more')}</button></header>
   <main id="mn"><h2 class="wt">${escH(ttl(x))}</h2><button class="dl" id="dt">${escH(metaLine(x))}${ic('fwd')}</button><div class="tx">${c.h}</div></main>${quickBtn()}</div>`;
-  $('#bk').onclick = back; $('#aa').onclick = aaSheet; $('#ed').onclick = () => edit(id); $('#mo').onclick = () => docMenu(x); $('#dt').onclick = () => detail(x); if (open_()) $('#qk').onclick = quick;
-  markRuns($('.view .tx')); const m = $('#mn'), v = $('.view'); let last = 0; const t0 = Date.now(); m.onscroll = () => { const y = m.scrollTop; if (Date.now() - t0 < 400) { last = y; return; } if (Math.abs(y - last) < 8) return; v.classList.toggle('hide', y > last && y > 90); last = y; }; m.onclick = () => v.classList.remove('hide');
+  $('#bk').onclick = back; $('#aa').onclick = aaSheet; $('#ed').onclick = () => edit(id); $('#mo').onclick = () => docMenu(x); $('#dt').onclick = () => detail(x); if ($('#qk')) $('#qk').onclick = quick;
+  markRuns($('.view .tx')); const m = $('#mn'), v = $('.view'); let last = 0; const t0 = Date.now(); m.onscroll = () => { const y = m.scrollTop; if (Date.now() - t0 < 400) { last = y; return; } if (Math.abs(y - last) < 8) return; v.classList.toggle('hide', y > last && y > 90); last = y; }; m.onclick = () => v.classList.remove('hide'); if (wide()) WIDE.page();
 }
 // قلب سريع من الفصول للمقالات
-async function quick() { if (!open_()) return; if (sheetDone) sheetDone(null); if (page === 'edit') queueDraft(true); $('#app').style.visibility = 'hidden'; try { await flush(); } finally { lock(); home(); $('#app').style.visibility = ''; } }
+async function quick() { if (!open_()) return; if (sheetDone) sheetDone(null); if (page === 'edit') queueDraft(true); document.body.style.visibility = 'hidden'; try { await flush(); } finally { lock(); home(); document.body.style.visibility = ''; } }
 const bgRow = at => `<div class="bgs">${[['day', 'نهاري', '#f3f6f5', '#17211f'], ['night', 'ليلي', '#101615', '#e6edeb'], ['paper', 'ورقي', '#f4ead3', '#33291a'], ['black', 'أسود', '#000', '#d3d9d7']].map(b => `<button ${at}="${b[0]}" style="background:${b[2]};color:${b[3]}">${b[1]}</button>`).join('')}</div>`;
 function aaSheet() {
   const seg = (k, a) => `<div class="seg">${a.map(([v, l]) => `<button data-k="${k}" data-r="${v}">${l}</button>`).join('')}</div>`, w3 = ['ضيقة', 'متوسطة', 'واسعة'].map((l, i) => [i, l]);
@@ -159,11 +164,11 @@ function settings() {
   ${window.WEB ? WEB.row(it) : ''}<h3>البيانات</h3><div class="box">${it('bx', 'تصدير البيانات', 'نسخة كاملة من التطبيق في ملف واحد')}${it('bi', 'استيراد البيانات', 'من نسخة صدرتها قبل كده')}${before ? it('bu', 'تراجع عن الاستيراد', 'يرجع اللي كان موجود قبله') : ''}</div>
   ${o ? `<h3>الفصول المشفرة</h3><div class="box">${it('ex', 'تصدير المقالات المشفرة', 'ملف zip فيه كل فصل جوه مقاله')}${it('al', 'تصدير الألجوريذم والباسورد', 'ملف منفصل، الباسورد مكتوب فيه صريح')}${it('im', 'استيراد مقالات مشفرة', 'لو الملف بباسورد تاني هيطلبه منك')}</div>
   ${del.length ? `<h3>المحذوفات</h3><div class="box">${del.map(x => `<button class="it" data-del="${x.id}"><div>${esc(plain.get(x.id).t || 'بدون عنوان')}<small>${esc(x.title)}</small></div></button>`).join('')}</div>` : ''}` : ''}</main>${quickBtn()}</div>`;
-  $('#cp').onclick = changeApi; $('#fs').onclick = fieldsSheet; $('#bx').onclick = backup; if (window.WEB) WEB.bind(); $('#bi').onclick = () => N.pickFile(); if (before) $('#bu').onclick = async () => { if (await ask('تراجع عن الاستيراد؟', 'البيانات هترجع زي ما كانت قبله.', 'تراجع')) swapIn(before, null); }; if (o) $('#qk').onclick = quick; const paintBg = () => app.querySelectorAll('[data-bg]').forEach(b => b.classList.toggle('on', b.dataset.bg === S.bg)); paintBg();
+  $('#cp').onclick = changeApi; $('#fs').onclick = fieldsSheet; $('#bx').onclick = backup; if (window.WEB) WEB.bind(); $('#bi').onclick = () => N.pickFile(); if (before) $('#bu').onclick = async () => { if (await ask('تراجع عن الاستيراد؟', 'البيانات هترجع زي ما كانت قبله.', 'تراجع')) swapIn(before, null); }; if (o && $('#qk')) $('#qk').onclick = quick; const paintBg = () => app.querySelectorAll('[data-bg]').forEach(b => b.classList.toggle('on', b.dataset.bg === S.bg)); paintBg();
   $('#bk').onclick = back; $('#ey').onclick = () => { const a = $('#api'); if (PT !== 'password') a.classList.toggle('sec'); else a.type = a.type === 'password' ? 'text' : 'password'; };
   $('#api').onkeydown = e => { if (e.key === 'Enter') back(); };
   app.querySelectorAll('[data-bg]').forEach(b => b.onclick = () => { S.bg = b.dataset.bg; persist(); look(); paintBg(); });
-  if (!o) return;
+  if (wide()) WIDE.page(); if (!o) return;
   $('#ex').onclick = exportAll; $('#im').onclick = () => N.pickFile();
   $('#al').onclick = async () => { if (await ask('تصدير الباسورد؟', 'أي حد معاه الملف ده والمقالات المشفرة يقدر يقرا القصة. احفظهم في مكانين مختلفين.', 'تصدير')) N.saveFile('algorithm.py', b64(te.encode(algoFile(pw)))); };
   app.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {

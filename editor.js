@@ -58,7 +58,7 @@ async function edit(id, d, at) {
   ed.addEventListener('compositionend', () => setTimeout(() => { typed(); changed(); }, 0));
   ed.addEventListener('beforeinput', e => { if (e.inputType === 'historyUndo') { e.preventDefault(); undo(); } if (e.inputType === 'historyRedo') { e.preventDefault(); redo(); } if (e.inputType === 'deleteContentBackward' && e.cancelable) { const r = rng(), b = r && r.collapsed && blockOf(r.startContainer); if (b && b.tagName === 'P' && (b.dataset.s || b.dataset.k || b.dataset.t) && !b.textContent) { e.preventDefault(); if (b.dataset.s || b.dataset.k) plainP(b); else delete b.dataset.t; commit(); changed(); } } });
   ed.addEventListener('paste', e => { e.preventDefault(); paste(e.clipboardData.getData('text/plain')); }); ed.addEventListener('drop', e => e.preventDefault());
-  commit(); changed(); if (!id || d) { setPos([[ed.children.length - 1, 1e9], [ed.children.length - 1, 1e9]]); } else ed.scrollTop = ratio * (ed.scrollHeight - ed.clientHeight);
+  commit(); changed(); if (!id || d) { setPos([[ed.children.length - 1, 1e9], [ed.children.length - 1, 1e9]]); } else ed.scrollTop = ratio * (ed.scrollHeight - ed.clientHeight); if (wide()) WIDE.page();
 }
 document.addEventListener('selectionchange', () => { if (!ed) return; const r = rng(); if (!r) return; sv = getPos(); for (const k of ['bold', 'italic', 'underline']) { const b = $(`[data-c=${k}]`); if (b) b.classList.toggle('on', document.queryCommandState(k)); } });
 function paste(t) {
