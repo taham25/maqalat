@@ -1,7 +1,7 @@
 'use strict';
 const $ = s => document.querySelector(s), app = $('#app'), layer = $('#layer');
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const I = { set: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>', back: '<path d="m9 5 7 7-7 7"/>', plus: '<path d="M12 5v14M5 12h14"/>', pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', del: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', more: '<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>', book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h6"/>', undo: '<path d="M4 9h11a5 5 0 0 1 0 10h-4M8 5 4 9l4 4"/>', redo: '<path d="M20 9H9a5 5 0 0 0 0 10h4M16 5l4 4-4 4"/>', talk: '<path d="M4 5h16v11h-9l-4 4v-4H4z"/>', right: '<path d="M4 6h16M10 12h10M6 18h14"/>', center: '<path d="M4 6h16M7 12h10M5 18h14"/>', left: '<path d="M4 6h16M4 12h10M4 18h14"/>', justify: '<path d="M4 6h16M4 12h16M4 18h16"/>', ul: '<path d="M4 6h11M4 12h11M4 18h11"/><circle cx="19.500" cy="6" r="1"/><circle cx="19.500" cy="12" r="1"/><circle cx="19.500" cy="18" r="1"/>', flt: '<path d="M4 6h16M7 12h10M10 18h4"/>', swap: '<path d="M4 12a8 8 0 0 1 14-5l2 2M20 5v4h-4M20 12a8 8 0 0 1-14 5l-2-2M4 19v-4h4"/>', grip: '<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>', sort: '<path d="M8 4v16M4 16l4 4 4-4M16 20V4M12 8l4-4 4 4"/>', dn: '<path d="m6 9 6 6 6-6"/>', fwd: '<path d="m15 5-7 7 7 7"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>' };
+const I = { set: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>', back: '<path d="m9 5 7 7-7 7"/>', plus: '<path d="M12 5v14M5 12h14"/>', pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', del: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', more: '<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>', book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h6"/>', undo: '<path d="M4 9h11a5 5 0 0 1 0 10h-4M8 5 4 9l4 4"/>', redo: '<path d="M20 9H9a5 5 0 0 0 0 10h4M16 5l4 4-4 4"/>', tag: '<path d="M4 4h8l8 8-8 8-8-8z"/><circle cx="8.500" cy="8.500" r="1.200"/>', talk: '<path d="M4 5h16v11h-9l-4 4v-4H4z"/>', right: '<path d="M4 6h16M10 12h10M6 18h14"/>', center: '<path d="M4 6h16M7 12h10M5 18h14"/>', left: '<path d="M4 6h16M4 12h10M4 18h14"/>', justify: '<path d="M4 6h16M4 12h16M4 18h16"/>', ul: '<path d="M4 6h11M4 12h11M4 18h11"/><circle cx="19.500" cy="6" r="1"/><circle cx="19.500" cy="12" r="1"/><circle cx="19.500" cy="18" r="1"/>', flt: '<path d="M4 6h16M7 12h10M10 18h4"/>', swap: '<path d="M4 12a8 8 0 0 1 14-5l2 2M20 5v4h-4M20 12a8 8 0 0 1-14 5l-2-2M4 19v-4h4"/>', grip: '<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>', sort: '<path d="M8 4v16M4 16l4 4 4-4M16 20V4M12 8l4-4 4 4"/>', dn: '<path d="m6 9 6 6 6-6"/>', fwd: '<path d="m15 5-7 7 7 7"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>' };
 const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 // في الويب خانة الباسورد نص مخفي، عشان المتصفح ما يعرضش يحفظها
 const PT = window.WEB && !WEB.app && !matchMedia('(pointer:coarse)').matches ? 'text" class="sec' : 'password';
@@ -37,6 +37,7 @@ function boot() {
     S = { v: 1, size: 19, vault: null, items: SEEDS.map((x, i) => ({ id: 's' + i, title: x.t, body: x.b, seed: 1 })).reverse() };
     if (any) { readOnly = true; toast('تعذر قراءة البيانات المحفوظة'); }
   }
+  S.size = Math.min(ZMAX, Math.max(ZMIN, +S.size || 19));
   S.rd = Object.assign({ f: 'plex', lh: 1, ps: 1, al: 'start', mg: 1 }, S.rd);
   if (!BG[S.bg]) S.bg = BG[S.rd.bg] ? S.rd.bg : S.theme === 'dark' || S.theme !== 'light' && matchMedia('(prefers-color-scheme:dark)').matches ? 'night' : 'day';
   delete S.rd.bg; delete S.theme; loadArticles();
@@ -49,6 +50,7 @@ function persist() {
   if (!ok) toast('الحفظ فشل، راجع مساحة التخزين');
   return ok;
 }
+const ZMIN = 12, ZMAX = 32; // حدود حجم الخط في العرض وفي أدوات التنسيق
 const FONTS = [['plex', 'بلكس', 'UI', 1, 1], ['readex-pro', 'ريدكس', 'readex-pro', 1, 1], ['vazirmatn', 'وزير متن', 'vazirmatn', 1, 1], ['almarai', 'المراعي', 'almarai', 1, 1], ['cairo', 'كايرو', 'cairo', .97, 1.06], ['markazi-text', 'مركزي', 'markazi-text', 1.2, .92], ['noto-naskh-arabic', 'نسخ', 'noto-naskh-arabic', 1.02, 1.1], ['amiri', 'الأميري', 'amiri', 1.14, 1.08]];
 const BG = { day: '#f3f6f5', night: '#101615', paper: '#f4ead3', black: '#000000' };
 function look() {
@@ -115,7 +117,7 @@ function aaSheet() {
     const show = () => { $('#zz').textContent = S.size; l.querySelectorAll('[data-k]').forEach(b => { const k = b.dataset.k, v = k === 'bg' ? S.bg : S.rd[k]; b.classList.toggle('on', String(v) === b.dataset.r); }); };
     const ch = () => { persist(); look(); show(); }; show();
     l.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; if (k === 'bg') S.bg = b.dataset.r; else S.rd[k] = ['lh', 'ps', 'mg'].includes(k) ? +b.dataset.r : b.dataset.r; ch(); });
-    $('#z1').onclick = () => { S.size = Math.max(14, S.size - 1); ch(); }; $('#z2').onclick = () => { S.size = Math.min(34, S.size + 1); ch(); };
+    $('#z1').onclick = () => { S.size = Math.max(ZMIN, S.size - 1); ch(); }; $('#z2').onclick = () => { S.size = Math.min(ZMAX, S.size + 1); ch(); };
   }, 'clr');
 }
 let timer = null, pending = null, chain = Promise.resolve();
@@ -243,7 +245,7 @@ window.onSaved = ok => toast(ok ? 'الملف اتحفظ' : 'الملف ما ا�
 let before = null;
 async function backup() { await flush(); N.saveFile('maqalat-backup.json', b64(te.encode(JSON.stringify({ maqalat: 1, at: Date.now(), data: S })))); }
 function sanState(d) {
-  if (!d || !Array.isArray(d.items)) return null; const str = v => typeof v === 'string' ? v : '', B = v => typeof v === 'string' && /^[A-Za-z0-9+/=]+$/.test(v) ? v : undefined, ids = new Set(), r = { v: 1, size: Math.min(34, Math.max(14, +d.size || 19)), vault: d.vault && B(d.vault.salt) && B(d.vault.check) ? { salt: d.vault.salt, check: d.vault.check } : null, items: [] };
+  if (!d || !Array.isArray(d.items)) return null; const str = v => typeof v === 'string' ? v : '', B = v => typeof v === 'string' && /^[A-Za-z0-9+/=]+$/.test(v) ? v : undefined, ids = new Set(), r = { v: 1, size: Math.min(ZMAX, Math.max(ZMIN, +d.size || 19)), vault: d.vault && B(d.vault.salt) && B(d.vault.check) ? { salt: d.vault.salt, check: d.vault.check } : null, items: [] };
   for (const x of d.items) { if (!x || !OKID.test(x.id || '') || ids.has(x.id)) continue; ids.add(x.id); const o = { id: x.id, title: strip(str(x.title)), body: strip(str(x.body)) }; if (B(x.p) && r.vault) o.p = x.p; if (str(x.h)) o.h = clean(doc(x.h)); if (x.m) o.m = cleanM(x.m); for (const k of ['cr', 'up']) if (+x[k]) o[k] = +x[k]; for (const k of ['del', 'seed', 'man']) if (x[k]) o[k] = 1; r.items.push(o); }
   if (r.vault) { if (B(d.dict)) r.dict = d.dict; if (B(d.draft)) r.draft = d.draft; } if (Array.isArray(d.ao)) r.ao = d.ao.filter(i => ids.has(i)); if (d.adict) r.adict = d.adict; const a = d.adraft; if (a && typeof a.h === 'string') r.adraft = { id: a.id && ids.has(a.id) ? a.id : null, t: str(a.t), h: clean(doc(a.h)) };
   const q = d.rd || {}, n = v => [0, 1, 2].includes(v) ? v : 1; r.rd = { f: FONTS.some(f => f[0] === q.f) ? q.f : 'plex', lh: n(q.lh), ps: n(q.ps), mg: n(q.mg), al: q.al === 'justify' ? 'justify' : 'start' }; r.bg = BG[d.bg] ? d.bg : 'day'; return r;

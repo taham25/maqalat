@@ -90,7 +90,7 @@ def to_html(ch):
         c, l = COLORS.get(t.get("col"), "inherit"), COLORS.get(t.get("lc") or t.get("col"), "#666666")
         css.append("%s{color:%s;%s%s%s%s%s%s%s}" % (s, c, "font-weight:700;" if t.get("b") else "", "font-style:italic;" if t.get("i") else "", "text-decoration:underline;" if t.get("u") else "",
             "font-size:%s;" % {"2": ".82em", "5": "1.3em", "6": "1.65em"}[t["z"]] if t.get("z") else "", "text-align:%s;" % t["al"] if t.get("al") else "",
-            "border-right:3px solid %s;padding-right:12px;" % l if t.get("ln") else "", "background:%s22;padding:.45em 14px;" % l if t.get("bg") else ""))
+            "border-right:3px solid %s;padding-right:12px;" % l if t.get("ln") else "", "background:%s22;padding:.45em 14px;width:fit-content;" % l if t.get("bg") else ""))
         if t.get("mg"):
             css.append("%s{margin-left:%dpx;margin-right:%dpx}" % (s, t["mg"] * 14, t["mg"] * 14))
         if t.get("pre"):
@@ -112,7 +112,7 @@ def to_html(ch):
     body += "</section>" if cur else ""
     names, meta = {f["id"]: f["n"] for f in d.get("f", [])}, ch.get("m") or {}
     info = "".join("<li><b>%s:</b> %s</li>" % (html.escape(names[k]), html.escape("، ".join(v) if isinstance(v, list) else str(v))) for k, v in meta.items() if k in names)
-    base = "body{max-width:42em;margin:2em auto;padding:0 1em;font:19px/1.8 Amiri,serif}p{margin:0 0 .9em;white-space:pre-wrap}.th{color:#666;font-style:italic}font[size='2']{font-size:.82em}font[size='5']{font-size:1.3em}font[size='6']{font-size:1.65em}"
+    base = ":root{--rd:19px}body{max-width:42em;margin:2em auto;padding:0 1em;font:19px/1.8 Amiri,serif}p{margin:0 0 .9em;white-space:pre-wrap}.th{color:#666;font-style:italic}font[size='2']{font-size:.82em}font[size='5']{font-size:1.3em}font[size='6']{font-size:1.65em}"
     return '<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>%s</title><style>%s</style><h1>%s</h1>%s</html>' % (html.escape(title(ch)), base + "".join(css), html.escape(title(ch)), ("<ul>%s</ul>" % info if info else "") + body)
 
 if __name__ == "__main__":

@@ -30,6 +30,9 @@ const escH = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '
 const doc = h => new DOMParser().parseFromString(h, 'text/html').body;
 const OKID = /^[\w-]{1,40}$/, LISTS = { UL: 1, OL: 1 }, BLOCK = /^(P|DIV|H[1-6]|BLOCKQUOTE)$/;
 
+// حجم الكلام المحدد: نسبة من حجم العرض وقت الاختيار، فبيكبر ويصغر مع باقي النص. PZ = حجم الكتابة الجاية لحد ما المتصفح يعمل لها عنصر
+let PZ = 0; const zCSS = z => `font-size:calc(var(--rd)*${z})`;
+const zOf = n => { if (n.getAttribute('size') === '7') return PZ; const m = /font-size:\s*calc\(\s*var\(--rd\)\s*\*\s*(\d+(?:\.\d+)?)\s*\)/.exec(n.getAttribute('style') || ''), z = m ? +m[1] : 0; return z >= .3 && z <= 3 ? z : 0; };
 function inl(n) {
   if (n.nodeType === 3) return escH(n.data);
   if (n.nodeType !== 1 || LISTS[n.tagName] || /^(SCRIPT|STYLE)$/.test(n.tagName)) return '';
@@ -39,7 +42,7 @@ function inl(n) {
     case 'B': case 'STRONG': return `<b>${x}</b>`;
     case 'I': case 'EM': return `<i>${x}</i>`;
     case 'U': return `<u>${x}</u>`;
-    case 'FONT': { let c = (n.getAttribute('color') || '').toLowerCase(); if (OLDC[c]) c = COL.find(k => k[0] === OLDC[c])[1]; const s = n.getAttribute('size'), a = (COL.some(k => k[1] === c) ? ` color="${c}"` : '') + (/^[256]$/.test(s) ? ` size="${s}"` : ''); return a ? `<font${a}>${x}</font>` : x; }
+    case 'FONT': { let c = (n.getAttribute('color') || '').toLowerCase(); if (OLDC[c]) c = COL.find(k => k[0] === OLDC[c])[1]; const s = n.getAttribute('size'), a = (COL.some(k => k[1] === c) ? ` color="${c}"` : '') + (/^[256]$/.test(s) ? ` size="${s}"` : '') + (zOf(n) ? ` style="${zCSS(zOf(n))}"` : ''); return a ? `<font${a}>${x}</font>` : x; }
     case 'SPAN': for (const k of ['w', 'x']) if (OKID.test(n.dataset[k] || '')) return `<span data-${k}="${n.dataset[k]}">${x}</span>`;
   }
   return x;
@@ -99,7 +102,7 @@ function wrap(ms, k = 'w') { for (const m of [...ms].reverse()) { const sp = doc
 const vc = c => `var(--${c || 'mut'})`, tint = c => `color-mix(in srgb,${vc(c)} 13%,transparent)`;
 function symCSS(t) {
   const a = [], l = t.lc || t.col; if (t.col) a.push(`color:${vc(t.col)}`); if (t.z) a.push(`font-size:${{ 2: '.82em', 5: '1.3em', 6: '1.65em' }[t.z]}`, 'line-height:1.5'); if (t.b) a.push('font-weight:700'); if (t.i) a.push('font-style:italic'); if (t.u) a.push('text-decoration:underline'); if (t.al) a.push(`text-align:${t.al}`);
-  if (t.mg) a.push(`--km:${t.mg === 2 ? 28 : 12}px`, `margin-inline:${t.mg === 2 ? 28 : 12}px`); if (t.ln) a.push('--bw:3px', `border-inline-start:3px solid ${vc(l)}`, 'padding-inline-start:12px'); if (t.bg) a.push(`background:${tint(l)}`, 'padding-block:.45em', 'padding-inline:14px', 'border-radius:10px'); if (t.one) a.push('margin-top:1.5em'); return a.join(';');
+  if (t.mg) a.push(`--km:${t.mg === 2 ? 28 : 12}px`, `margin-inline:${t.mg === 2 ? 28 : 12}px`); if (t.ln) a.push('--bw:3px', `border-inline-start:3px solid ${vc(l)}`, 'padding-inline-start:12px'); if (t.bg) a.push(`background:${tint(l)}`, 'padding-block:.45em', 'padding-inline:14px', 'border-radius:10px', 'width:fit-content', 'min-width:3em'); if (t.one) a.push('margin-top:1.5em'); if (t.bg && t.al === 'center') a.push('margin-inline:auto'); if (t.bg && t.al === 'left') a.push('margin-inline-start:auto'); return a.join(';');
 }
 const cssq = s => '"' + s.replace(/["\\]/g, '\\$&') + '"';
 const trackCSS = (id, name, lc, bc) => { const s = `.tx>[data-t="${id}"]`; return `${s}{position:relative;margin-inline:calc(20px + var(--km,0px)) calc(12px + var(--km,0px))!important}${s}::after{content:"";position:absolute;z-index:-1;pointer-events:none;inset-block:calc(var(--ps)*-1.7) -9px;inset-inline:calc(-20px - var(--km,0px) - var(--bw,0px)) calc(-12px - var(--km,0px));background:color-mix(in srgb,${vc(bc)} var(--tp),var(--bg));border-inline-start:5px solid ${vc(lc)}}${s}[data-f]{margin-top:calc(var(--ps) + var(--rd)*2)!important}${s}[data-f]:first-child{margin-top:calc(var(--rd)*2)!important}${s}[data-f]::after{content:${cssq(name)};top:calc(var(--rd)*-2);padding:.25em 14px;font-size:calc(var(--rd)*.88);font-weight:700;font-style:normal;text-decoration:none;text-align:start;line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${vc(lc)}}`; };
@@ -108,7 +111,8 @@ function dictCSS(d) {
   for (const w of live(d)) { const t = d.types.find(k => k.id === w.ty), s = `.tx [data-w="${w.id}"]`;
     o.push(`${s}{color:${v(w.col || t.col)}${t.b ? ';font-weight:700' : ''}${t.i ? ';font-style:italic' : ''}${t.u ? ';text-decoration:underline' : ''}}`); if (t.m) { const k = t.m === '《》' ? '«»' : t.m, f = k === t.m ? '' : 'font-family:MQ;'; o.push(`${s}::before{${f}content:${q(k[0])}}${s}::after{${f}content:${q(k[1])}}`); } }
   for (const w of [{ id: 'me', w: 'أنا', col: d.me.col }, ...d.words]) { const s = `.tx p[data-s="${w.id}"]`, c = w.del ? 'var(--c8)' : v(w.col || (d.types.find(k => k.id === w.ty) || {}).col); o.push(`${s}{border-color:${c === 'inherit' ? 'var(--mut)' : c}}${s}::before{content:${q(w.w + ':')};color:${c}}${s}+p[data-s="${w.id}"]::before{content:none}${s}[data-f][data-f]::before{content:${q(w.w + ':')}}`); }
-  for (const t of d.sym) { const s = `.tx p[data-k="${t.id}"]`; o.push(`${s}{${symCSS(t)}}`); if (t.pre) o.push(`${s}::before{content:${q(t.pre)};font-weight:700;margin-inline-end:.4em}${s}+p[data-k="${t.id}"]::before{content:none}`); if (t.one) o.push(`${s}:first-child{margin-top:0}`); }
+  for (const t of d.sym) { const s = `.tx p[data-k="${t.id}"]`; o.push(`${s}{${symCSS(t)}}`); // التظليل على قد الكلام، وإطار المسار يفضل بعرض الصفحة كله
+    if (t.bg) o.push(`${s}[style*=center]{margin-inline:auto}${s}[style*=left]{margin-inline-start:auto}.tx>p[data-t][data-k="${t.id}"]::after{box-sizing:border-box;inset-inline-end:auto;width:100cqi}${t.al === 'center' || t.al === 'left' ? `.tx>p[data-t][data-k="${t.id}"],` : ''}.tx>p[data-t][data-k="${t.id}"]:is([style*=center],[style*=left]){width:auto}`); if (t.pre) o.push(`${s}::before{content:${q(t.pre)};font-weight:700;margin-inline-end:.4em}${s}+p[data-k="${t.id}"]::before{content:none}`); if (t.one) o.push(`${s}:first-child{margin-top:0}`); }
   for (const t of d.tracks) o.push(trackCSS(t.id, t.n, t.lc, t.bc)); for (const w of d.worlds) { const t = d.tracks.find(x => x.id === w.tr); o.push(trackCSS(w.id, `${t.n}: ${w.n}`, w.col || t.lc, w.col || t.bc)); }
   return o.join('\n');
 }

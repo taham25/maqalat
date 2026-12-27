@@ -45,8 +45,8 @@ async function edit(id, d, at) {
   if (!d && draft && !await offerDraft()) return;
   const c = id ? plain.get(id) : { t: '', h: '<p><br></p>' }, m = $('#mn'), ratio = m && m.scrollHeight > m.clientHeight ? m.scrollTop / (m.scrollHeight - m.clientHeight) : 0;
   page = 'edit'; cur = eid = id; look(); base = { t: open_() ? cleanT(c.t) : c.t, h: clean(doc(c.h)) }; newPos = id ? 0 : d && d.pos || at || 0; ddClose = null; H = []; hp = -1; sv = null; const q = d || base;
-  const tb = [['blk', ic('talk'), 'نوع الفقرة'], ['dic', ic('book'), 'القاموس'], ['bold', '<b>B</b>', 'بولد'], ['italic', '<i>I</i>', 'إيتاليك'], ['underline', '<u>U</u>', 'خط تحت'], ['size', '<span>ع<small>ع</small></span>', 'الحجم'], ['col', '<span class="sw" style="background:conic-gradient(var(--c2),var(--c5),var(--c3),var(--c1),var(--c4),var(--c2))"></span>', 'اللون'], ['al', ic('right'), 'المحاذاة'], ['ls', ic('ul'), 'القوائم'], ...(open_() ? [['qk', ic('swap'), 'تبديل']] : [])], u = U();
-  app.innerHTML = `<div class="page"><header class="sub hd"><button class="ic" id="bk" aria-label="رجوع">${ic('back')}</button><h1 id="wc"></h1><button class="ic" id="un" aria-label="تراجع">${ic('undo')}</button><button class="ic" id="re" aria-label="إعادة">${ic('redo')}</button><button class="ic" id="mo" aria-label="إعدادات المحرر">${ic('more')}</button><button class="hs" id="sv">حفظ</button></header>
+  const tb = [['blk', ic('talk'), 'نوع الفقرة'], ['typ', ic('tag'), 'نوع الكلمة'], ['dic', ic('book'), 'القاموس'], ['bold', '<b>B</b>', 'بولد'], ['italic', '<i>I</i>', 'إيتاليك'], ['underline', '<u>U</u>', 'خط تحت'], ['size', '<span>ع<small>ع</small></span>', 'الحجم'], ['col', '<span class="sw" style="background:conic-gradient(var(--c2),var(--c5),var(--c3),var(--c1),var(--c4),var(--c2))"></span>', 'اللون'], ['al', ic('right'), 'المحاذاة'], ['ls', ic('ul'), 'القوائم'], ...(open_() ? [['qk', ic('swap'), 'تبديل']] : [])], u = U();
+  app.innerHTML = `<div class="page"><header class="sub hd"><button class="ic" id="bk" aria-label="رجوع">${ic('back')}</button><h1 id="wc"></h1><button class="ic" id="re" aria-label="إعادة">${ic('redo')}</button><button class="ic" id="un" aria-label="تراجع">${ic('undo')}</button><button class="ic" id="mo" aria-label="إعدادات المحرر">${ic('more')}</button><button class="hs" id="sv">حفظ</button></header>
   <input class="ttl" id="t" placeholder="${open_() ? (id ? pos(find(id)) : newPos || chapters().length + 1) + '. ' : ''}العنوان" aria-label="عنوان ${u.the}" autocomplete="off"><div class="ed tx" id="b" contenteditable="true" role="textbox" aria-multiline="true" aria-label="نص ${u.the}" data-ph="اكتب ${u.the}" spellcheck="false"></div>
   <div class="strip" id="sp"></div><div class="tb">${tb.map(b => `<button data-c="${b[0]}" aria-label="${b[2]}">${b[1]}</button>`).join('')}</div></div>`;
   ed = $('#b'); $('#t').value = q.t; ed.innerHTML = q.h; document.execCommand('defaultParagraphSeparator', false, 'p'); document.execCommand('styleWithCSS', false, false); tray = '';
@@ -54,13 +54,13 @@ async function edit(id, d, at) {
   const keep = e => { if (e.target.closest('button')) e.preventDefault(); };
   for (const x of [$('.tb'), $('#sp'), $('#un'), $('#re')]) { x.addEventListener('mousedown', keep); }
   app.querySelectorAll('[data-c]').forEach(b => b.onclick = () => tool(b.dataset.c));
-  ed.addEventListener('input', e => { if (!e.isComposing) typed(e.inputType); changed(); clearTimeout(hT); hT = setTimeout(commit, 500); });
-  ed.addEventListener('compositionend', () => setTimeout(() => { typed(); changed(); }, 0));
+  PZ = 0; ed.addEventListener('input', e => { if (!e.isComposing) { fixZ(); typed(e.inputType); } changed(); clearTimeout(hT); hT = setTimeout(commit, 500); });
+  ed.addEventListener('compositionend', () => setTimeout(() => { if (!ed) return; fixZ(); typed(); changed(); }, 0));
   ed.addEventListener('beforeinput', e => { if (e.inputType === 'historyUndo') { e.preventDefault(); undo(); } if (e.inputType === 'historyRedo') { e.preventDefault(); redo(); } if (e.inputType === 'deleteContentBackward' && e.cancelable) { const r = rng(), b = r && r.collapsed && blockOf(r.startContainer); if (b && b.tagName === 'P' && (b.dataset.s || b.dataset.k || b.dataset.t) && !b.textContent) { e.preventDefault(); if (b.dataset.s || b.dataset.k) plainP(b); else delete b.dataset.t; commit(); changed(); } } });
   ed.addEventListener('paste', e => { e.preventDefault(); paste(e.clipboardData.getData('text/plain')); }); ed.addEventListener('drop', e => e.preventDefault());
   commit(); changed(); if (!id || d) { setPos([[ed.children.length - 1, 1e9], [ed.children.length - 1, 1e9]]); } else ed.scrollTop = ratio * (ed.scrollHeight - ed.clientHeight); if (wide()) WIDE.page();
 }
-document.addEventListener('selectionchange', () => { if (!ed) return; const r = rng(); if (!r) return; sv = getPos(); for (const k of ['bold', 'italic', 'underline']) { const b = $(`[data-c=${k}]`); if (b) b.classList.toggle('on', document.queryCommandState(k)); } });
+document.addEventListener('selectionchange', () => { if (!ed) return; const r = rng(); if (!r) return; sv = getPos(); for (const k of ['bold', 'italic', 'underline']) { const b = $(`[data-c=${k}]`); if (b) b.classList.toggle('on', document.queryCommandState(k)); } selUI(); });
 function paste(t) {
   t = t.replace(/\r\n?/g, '\n'); if (!t || !rng()) return; commit(); const L = t.split('\n'), b0 = blockOf(rng().startContainer);
   if (L.length === 1 || !b0 || b0.tagName !== 'P') document.execCommand('insertText', false, L.join(' '));
@@ -122,6 +122,41 @@ function auto(b, whole) {
 let hTm; function hint(t, f) { const s = $('#sp'); tray = 'hint'; s.innerHTML = `<button class="on" id="hy">${t}</button><button id="hn">لأ</button>`; const c = () => { if (tray === 'hint') { s.innerHTML = ''; tray = ''; } }; clearTimeout(hTm); hTm = setTimeout(c, 7000); $('#hy').onclick = () => { c(); f(); }; $('#hn').onclick = c; }
 
 // ---------- شريط الأدوات ----------
+// الكلمة المتعلم عليها، من غير علامات الترقيم اللي حواليها
+const selWord = () => { const r = rng(), t = r ? r.toString() : ''; if (!t.trim() || /\n/.test(t.trim()) || topBlocks().length > 1) return ''; const w = t.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}\p{M}]+$/gu, '').replace(/\s+/g, ' '); return w.length <= 40 && w.split(' ').length <= 5 ? w : ''; };
+// حالة الأزرار حسب مكان المؤشر: زرار نوع الكلمة، والحجم الحالي
+function selUI() {
+  const b = $('[data-c=typ]'); if (b) b.setAttribute('aria-disabled', !selWord()); if (tray !== 'size') return; const r = rng(); if (!r) return;
+  let n = r.startContainer; if (n.nodeType === 3 && r.startOffset === n.length && !r.collapsed) { const w = document.createTreeWalker(ed, 4); w.currentNode = n; n = w.nextNode() || n; } if (n.nodeType !== 1) n = n.parentElement;
+  const f = FONTS.find(x => x[0] === S.rd.f) || FONTS[0], z = Math.round(parseFloat(getComputedStyle(n).fontSize) / f[3]); $('#sp').querySelectorAll('.zn').forEach(k => k.classList.toggle('on', +k.dataset.q === z));
+}
+// تغيير حجم حتت نص معينة من غير ما حجم الكلام اللي حواليها يتأثر. z = 0 يعني العادي
+const sized = e => e.tagName === 'FONT' && (zOf(e) || /^[256]$/.test(e.getAttribute('size') || ''));
+const textsIn = r => { const o = [], w = document.createTreeWalker(r, 4); for (let n; n = w.nextNode();) if (n.data) o.push(n); return o; };
+function sizeText(ns, z) {
+  const set = new Set(ns), anc = new Set(), up = n => { while (n.parentNode.childNodes.length === 1 && !n.parentNode.matches('p,li,div') && n.parentNode !== ed && !sized(n.parentNode)) n = n.parentNode; return n; };
+  const put = (n, f) => { n = up(n); n.replaceWith(f); f.append(n); }, near = n => { let e = n.parentElement; while (e !== ed && !sized(e)) e = e.parentElement; return e; };
+  ns.forEach(n => { for (let e = n.parentElement; e && e !== ed; e = e.parentElement) if (sized(e)) anc.add(e); });
+  anc.forEach(F => { const rest = textsIn(F).filter(n => !set.has(n) && near(n) === F), like = document.createElement('font'); for (const k of ['size', 'style']) if (F.hasAttribute(k)) like.setAttribute(k, F.getAttribute(k)); F.removeAttribute('size'); F.removeAttribute('style'); rest.forEach(n => put(n, like.cloneNode())); });
+  if (z) ns.forEach(n => { const f = document.createElement('font'); f.setAttribute('style', zCSS(z)); put(n, f); });
+  const bs = new Set(ns.map(n => n.parentElement.closest('p,li') || ed)); bs.forEach(b => { b.querySelectorAll('font').forEach(f => { if (!f.getAttribute('style') && !f.getAttribute('size') && !f.getAttribute('color')) f.replaceWith(...f.childNodes); });
+    b.querySelectorAll('font').forEach(f => { for (let n; (n = f.nextSibling) && n.nodeName === 'FONT' && !n.dataset.w && ['style', 'size', 'color'].every(k => (n.getAttribute(k) || '') === (f.getAttribute(k) || ''));) { f.append(...n.childNodes); n.remove(); } }); b.normalize(); });
+}
+function setZ(n) {
+  const z = n ? Math.round(n / S.size * 1e4) / 1e4 : 0, r = rng(); if (!r) return; if (r.collapsed) { PZ = z; ex('fontSize', '7'); return; }
+  const p = getPos(), { startContainer: a, startOffset: i, endContainer: b, endOffset: j } = r, o = []; let l = textsIn(ed).filter(t => r.intersectsNode(t));
+  for (let t of l) { let s = t === a ? i : 0, e = t === b ? j : t.length; if (e <= s) continue; if (e < t.length) t.splitText(e); if (s) t = t.splitText(s); o.push(t); }
+  sizeText(o, z); setPos(p);
+}
+// الكتابة الجديدة بعد اختيار حجم من غير تحديد: المتصفح بيعلّمها بـ size=7
+function fixZ() { const l = [...ed.querySelectorAll('font[size="7"]')]; if (!l.length) return; const p = getPos(), z = PZ, ns = l.flatMap(textsIn); l.forEach(f => f.removeAttribute('size')); sizeText(ns, z); setPos(p); }
+// إضافة كلمة لنوع من شريط التنسيق، أو نقلها لنوع تاني، وبتتنسق في كل الأماكن على طول
+async function giveType(t, ty) {
+  let x = live(D).find(w => bare(w.w) === bare(t)); const n = (D.types.find(k => k.id === ty) || {}).n;
+  if (x) { if (x.ty === ty) return toast(`موجودة في "${n}"`); const prev = dictNow(); if (ty === 'p') x.col = x.col || nextCol(); else if (x.ty === 'p') delete x.col; x.ty = ty; if (!x.ask) await retro([x], true); await saveDict(prev); }
+  else { x = await addWord(t, ty, '', '', true); if (!x) return; }
+  if (ed) changed(); const u = usage([x.id]); toast(`${x.w} ← ${n}${u[0] ? '، اتنسقت ' + cnt(...u) : ''}`);
+}
 function cmd(f, hold) { if (!rng()) setPos(sv || [[0, 0], [0, 0]]); commit(); const tk = hold && (topBlocks()[0] || { dataset: {} }).dataset.t; const all = () => [...ed.querySelectorAll('p,li')], r = rng(), at = (c, o) => { const b = blockOf(c); if (!b) return null; const q = document.createRange(); q.setStart(b, 0); q.setEnd(c, o); return [all().indexOf(b), q.toString().length]; }, k = hold && r && [at(r.startContainer, r.startOffset), at(r.endContainer, r.endOffset)]; f(); fixLists();
   if (k && k[0] && k[1]) { const to = ([i, o]) => { const b = all()[i]; if (!b) return [ed, 0]; const w = document.createTreeWalker(b, 4); for (let n; n = w.nextNode();) { if (o <= n.length) return [n, o]; o -= n.length; } return [b, 0]; }, n = document.createRange(), g = getSelection(); n.setStart(...to(k[0])); n.setEnd(...to(k[1])); g.removeAllRanges(); g.addRange(n); }
   if (tk) topBlocks().forEach(b => b.dataset.t = tk); commit(); changed(); }
@@ -137,7 +172,9 @@ function tool(c) {
   const dot = k => `<span class="dot" style="background:var(--${k || 'mut'})"></span>`;
   const now = c === 'blk' && topBlocks()[0], nt = now && trackOf(D, now.dataset.t || '');
   if (c === 'blk') put([...(nt ? [['T:', 'القصة الأساسية']] : []), ...D.tracks.map(t => ['T:' + t.id, dot(t.lc) + `<b>${escH(t.n)}</b>`]), ...(nt && nt.t.multi ? [['T!', 'عنوان ' + escH(nt.t.n)]] : []), ['', 'سرد'], ['me', dot(D.me.col) + 'أنا'], ...D.sym.map(t => ['k:' + t.id, `<b>${escH(t.s)}</b> ${escH(t.n)}`]), ...live(D).filter(w => w.ty === 'p').map(w => [w.id, dot(w.col) + escH(w.w)]), ['+', '+ شخصية'], ['k+', '+ نوع برمز']], async v => { if (v.startsWith('T')) { const p = getPos(), t = v === 'T!' ? nt.t : D.tracks.find(z => z.id === v.slice(2)); let id = t ? t.id : ''; if (t && t.multi) { id = await pickWorld(t, now.dataset.t || ''); setPos(p); if (!id) return; } if (v === 'T!') { let a = now, z = now; const o = now.dataset.t; while (a.previousElementSibling && a.previousElementSibling.dataset.t === o) a = a.previousElementSibling; while (z.nextElementSibling && z.nextElementSibling.dataset.t === o) z = z.nextElementSibling; cmd(() => { for (let k = a; k; k = k.nextElementSibling) { k.dataset.t = id; if (k === z) break; } }); } else setTrack(id); } else if (v === '+') { const p = getPos(), w = await wordSheet(null, 'p'); setPos(p); if (w) setBlock(w.id); } else if (v === 'k+') { const p = getPos(), t = await symSheet(null); setPos(p); if (t) setBlock('k:' + t.id); } else setBlock(v); tray = ''; s.innerHTML = ''; });
-  if (c === 'size') put([['2', '<small>صغير</small>'], ['3', 'عادي'], ['5', '<span style="font-size:19px">كبير</span>'], ['6', '<span style="font-size:23px">أكبر</span>']], v => cmd(() => ex('fontSize', v)));
+  if (c === 'size') { put([['', 'عادي'], ...Array.from({ length: ZMAX - ZMIN + 1 }, (_, i) => [String(ZMIN + i), String(ZMIN + i)])], v => { const r = rng(), one = !r || r.collapsed; cmd(() => setZ(+v)); selUI(); if (one) s.querySelectorAll('.zn').forEach(k => k.classList.toggle('on', k.dataset.q === v)); }); s.querySelectorAll('[data-q]').forEach(b => b.dataset.q && b.classList.add('zn')); selUI(); const o = s.querySelector('.on'); if (o) s.scrollLeft += o.getBoundingClientRect().left - s.getBoundingClientRect().left - s.clientWidth / 2; }
+  if (c === 'typ') { const t = selWord(), x = t && live(D).find(w => bare(w.w) === bare(t)), p = getPos(); if (!t) { tray = ''; s.innerHTML = ''; return toast('علّم على كلمة الأول'); }
+    put([...D.types.map(k => [k.id, dot(k.col || (k.id === 'p' ? 'c1' : '')) + escH(k.n)]), ['+', '+ نوع جديد']], async v => { tray = ''; s.innerHTML = ''; if (v === '+') { const n = D.types.length; await typeSheet(null); if (!ed) return; setPos(p); if (D.types.length === n) return; v = D.types[n].id; } await giveType(t, v); if (ed) { setPos(p); selUI(); } }); if (x) { const b = s.querySelector(`[data-q="${x.ty}"]`); if (b) b.classList.add('on'); } }
   if (c === 'col') put([['#000000', 'عادي'], ...COL.map(k => [k[1], `<span class="sw" style="background:var(--${k[0]})"></span>`, k[2]])], v => cmd(() => ex('foreColor', v)));
   if (c === 'al') put([['justifyRight', ic('right'), 'يمين'], ['justifyCenter', ic('center'), 'وسط'], ['justifyLeft', ic('left'), 'شمال'], ['justifyFull', ic('justify'), 'على الحافتين'], ['dir', 'يمين ⇄ شمال', 'اتجاه الفقرة']], v => cmd(() => v === 'dir' ? selBlocks().forEach(b => { b.style.textAlign = ''; b.getAttribute('dir') === 'ltr' ? b.removeAttribute('dir') : b.setAttribute('dir', 'ltr'); }) : ex(v)));
   if (c === 'ls') put([['insertUnorderedList', '• نقط'], ['insertOrderedList', '1. أرقام'], ['indent', 'مستوى داخلي'], ['outdent', 'مستوى خارجي']], v => cmd(() => { if (/dent/.test(v) && !blockOf(rng().startContainer).closest('li')) return toast('دي للقوائم بس'); if (/List/.test(v)) selBlocks().forEach(plainP); ex(v); }, 1));
@@ -192,12 +229,12 @@ async function retro(ws, quiet) {
 // لون لكل شخصية جديدة: الأبعد عن بعض الأول، وبعد ما يخلصوا الأقل استخدامًا
 const NEXT = ['c1', 'c2', 'c3', 'c5', 'c4', 'c12', 'c14', 'c16', 'c10', 'c7', 'c13', 'c9', 'c11', 'c15', 'c6'];
 const nextCol = () => { const u = live(D).filter(w => w.ty === 'p').map(w => w.col).concat(D.me.col), n = k => u.filter(z => z === k).length; return NEXT.reduce((a, k) => n(k) < n(a) ? k : a); };
-async function addWord(w, ty, col, ak) {
+async function addWord(w, ty, col, ak, quiet) {
   w = w.replace(/[:《》«»]/g, '').replace(/\s+/g, ' ').trim(); if (!bare(w) || !/^[\p{L}\p{N}]/u.test(w)) { toast('اكتب كلمة أو اسم'); return null; }
   if (live(D).some(k => bare(k.w) === bare(w))) { toast('موجودة في القاموس'); return null; }
   const prev = dictNow(), g = D.words.find(k => k.del && bare(k.w) === bare(w)), x = Object.assign({ id: g ? g.id : 'w' + uid(), w, ty }, (col || ty === 'p') && { col: col || nextCol() }, ak && { ask: 1 }), before = D.words;
   D.words = g ? D.words.map(k => k === g ? x : k) : [...D.words, x];
-  if (!await retro([x])) { D.words = before; return null; } await saveDict(prev); toast('اتضافت للقاموس'); return x;
+  if (!await retro([x], quiet)) { D.words = before; return null; } await saveDict(prev); if (!quiet) toast('اتضافت للقاموس'); return x;
 }
 const swatches = (cur, none) => `<div class="cols">${(none ? [['', '', 'زي النوع']] : []).concat(COL).map(c => `<button data-col="${c[0]}" class="${(cur || '') === c[0] ? 'on' : ''}" aria-label="${c[2]}">${c[0] ? `<span class="sw" style="background:var(--${c[0]})"></span>` : '—'}</button>`).join('')}</div>`;
 const pickers = (l, st) => l.querySelectorAll('[data-col],[data-ty],[data-ak],[data-m]').forEach(b => b.onclick = () => { const k = 'col' in b.dataset ? 'col' : 'ty' in b.dataset ? 'ty' : 'ak' in b.dataset ? 'ak' : 'm'; st[k] = b.dataset[k]; b.parentElement.querySelectorAll('button').forEach(z => z.classList.toggle('on', z === b)); });
@@ -218,13 +255,22 @@ async function typeSheet(t) {
   if (t) { const u = usage(live(D).filter(w => w.ty === t.id).map(w => w.id)); if (u[0] && !await ask(escH(n), `التغيير هيتطبق على ${cnt(...u)}.`, 'طبّق')) return; }
   const prev = dictNow(), z = t || { id: 't' + uid() }; Object.assign(z, { n: n.trim(), m: st.m, b: +!!st.b, i: +!!st.i, u: +!!st.u }); if (st.col) z.col = st.col; if (!t) D.types.push(z); await saveDict(prev); toast('اتحفظ');
 }
+// كلمات نوع واحد في شاشة لوحدها، والرجوع منها للقاموس
+async function typeWords(id) {
+  let q = ''; for (;;) {
+    const t = D.types.find(k => k.id === id); if (!t) return; const l = live(D).filter(k => k.ty === id).sort((a, b) => bare(a.w).localeCompare(bare(b.w), 'ar'));
+    const v = await sheet(`<div class="hdr"><button class="ic" data-v="" aria-label="رجوع">${ic('back')}</button><h2>${escH(t.n)}</h2><small>${num(l.length)}</small></div><div class="btns" style="margin:4px 0 12px"><button class="btn p" data-v="+">+ كلمة جديدة</button></div>${l.length > 8 ? '<div class="fld"><input id="wq" placeholder="دور على كلمة" aria-label="دور على كلمة" autocomplete="off"></div>' : ''}<div class="box" id="wb">${id === 'p' ? `<button class="it" data-v="me"><div><b style="color:var(--${D.me.col})">أنا</b><small>لون كلامك في الحوار</small></div></button>` : ''}${l.map(k => `<button class="it" data-v="w:${k.id}" data-n="${escH(bare(k.w))}"><div><span class="tx" style="font-size:17px"><span data-w="${k.id}">${escH(k.w)}</span></span>${k.ask ? '<small>يسألني الأول</small>' : ''}</div></button>`).join('')}</div>${l.length || id === 'p' ? '' : '<p class="pe">لسه مفيش كلمات من النوع ده.</p>'}<p class="pe" id="wn" hidden>مفيش كلمة بالشكل ده.</p>`, z => {
+      const i = z.querySelector('#wq'); if (!i) return; const f = () => { q = i.value; let n = 0; z.querySelectorAll('[data-n]').forEach(b => { b.hidden = !b.dataset.n.includes(bare(q)); n += !b.hidden; }); const m = z.querySelector('[data-v=me]'); if (m) m.hidden = !!bare(q); z.querySelector('#wn').hidden = !!n; }; i.value = q; i.oninput = f; f(); });
+    if (!v) return; if (v === '+') await wordSheet(null, id); else if (v === 'me') await meSheet(); else await wordSheet(D.words.find(k => k.id === v.slice(2)));
+  }
+}
+async function meSheet() { const st = { col: D.me.col }; if (await sheet(`<h2>لون كلامك</h2>${swatches(st.col, 0)}<div class="btns"><button class="btn p" data-v="1">حفظ</button><button class="btn" data-v="">إلغاء</button></div>`, l => pickers(l, st))) { const prev = dictNow(); D.me.col = st.col; await saveDict(prev); } }
 async function dictSheet() {
   for (;;) {
-    const w = live(D), row = k => { const t = D.types.find(z => z.id === k.ty); return `<button class="it" data-v="w:${k.id}"><div><span class="tx" style="font-size:17px"><span data-w="${k.id}">${escH(k.w)}</span></span>${k.ask ? '<small>يسألني الأول</small>' : ''}</div></button>`; };
-    const v = await sheet(`<h2>القاموس والرموز</h2><div class="btns" style="margin:8px 0 4px"><button class="btn p" data-v="+">كلمة جديدة</button>${D.prev ? '<button class="btn" data-v="undo">تراجع عن آخر تعديل</button>' : ''}</div>${D.types.map(t => { const l = w.filter(k => k.ty === t.id); return l.length || t.id === 'p' ? `<h3>${escH(t.n)}</h3><div class="box">${t.id === 'p' ? `<button class="it" data-v="me"><div><b style="color:var(--${D.me.col})">أنا</b><small>لون كلامك في الحوار</small></div></button>` : ''}${l.map(row).join('')}</div>` : ''; }).join('')}<h3>أنواع الكلمات</h3><div class="box">${D.types.map(t => `<button class="it" data-v="t:${t.id}"><div>${escH(t.n)}</div></button>`).join('')}<button class="it" data-v="t+"><div>+ نوع جديد</div></button></div><h3>المسارات</h3><div class="box">${D.tracks.map(t => `<button class="it" data-v="T:${t.id}"><b class="sy">${escH(t.s || '؟')}</b><div><b style="color:var(--${t.lc})">${escH(t.n)}</b>${t.multi ? `<small>${num(D.worlds.filter(w => w.tr === t.id).length)} عناوين</small>` : ''}</div></button>`).join('')}<button class="it" data-v="T+"><div>+ مسار جديد</div></button></div><h3>فقرات الرموز</h3><div class="box">${D.sym.map(t => `<button class="it" data-v="s:${t.id}"><b class="sy">${escH(t.s || '؟')}</b><div>${escH(t.n)}</div></button>`).join('')}<button class="it" data-v="s+"><div>+ نوع برمز جديد</div></button></div><div class="btns"><button class="btn" data-v="">إغلاق</button></div>`);
+    const w = live(D);
+    const v = await sheet(`<h2>القاموس والرموز</h2><div class="btns" style="margin:8px 0 4px"><button class="btn p" data-v="+">كلمة جديدة</button>${D.prev ? '<button class="btn" data-v="undo">تراجع عن آخر تعديل</button>' : ''}</div><h3>الكلمات</h3><div class="box">${D.types.map(t => `<button class="it" data-v="L:${t.id}"><div>${escH(t.n)}</div><small>${num(w.filter(k => k.ty === t.id).length)}</small>${ic('fwd')}</button>`).join('')}</div><h3>أنواع الكلمات</h3><div class="box">${D.types.map(t => `<button class="it" data-v="t:${t.id}"><div>${escH(t.n)}</div></button>`).join('')}<button class="it" data-v="t+"><div>+ نوع جديد</div></button></div><h3>المسارات</h3><div class="box">${D.tracks.map(t => `<button class="it" data-v="T:${t.id}"><b class="sy">${escH(t.s || '؟')}</b><div><b style="color:var(--${t.lc})">${escH(t.n)}</b>${t.multi ? `<small>${num(D.worlds.filter(w => w.tr === t.id).length)} عناوين</small>` : ''}</div></button>`).join('')}<button class="it" data-v="T+"><div>+ مسار جديد</div></button></div><h3>فقرات الرموز</h3><div class="box">${D.sym.map(t => `<button class="it" data-v="s:${t.id}"><b class="sy">${escH(t.s || '؟')}</b><div>${escH(t.n)}</div></button>`).join('')}<button class="it" data-v="s+"><div>+ نوع برمز جديد</div></button></div><div class="btns"><button class="btn" data-v="">إغلاق</button></div>`);
     if (!v) break;
-    if (v === '+') await wordSheet(null); else if (v === 'T+') await trackSheet(null); else if (v.startsWith('T:')) await trackSheet(D.tracks.find(k => k.id === v.slice(2))); else if (v === 's+') await symSheet(null); else if (v.startsWith('s:')) await symSheet(D.sym.find(k => k.id === v.slice(2))); else if (v === 't+') await typeSheet(null); else if (v[1] === ':' && v[0] === 'w') await wordSheet(D.words.find(k => k.id === v.slice(2))); else if (v[0] === 't') await typeSheet(D.types.find(k => k.id === v.slice(2)));
-    else if (v === 'me') { const st = { col: D.me.col }; if (await sheet(`<h2>لون كلامك</h2>${swatches(st.col, 0)}<div class="btns"><button class="btn p" data-v="1">حفظ</button><button class="btn" data-v="">إلغاء</button></div>`, l => pickers(l, st))) { const prev = dictNow(); D.me.col = st.col; await saveDict(prev); } }
+    if (v === '+') await wordSheet(null); else if (v === 'T+') await trackSheet(null); else if (v.startsWith('T:')) await trackSheet(D.tracks.find(k => k.id === v.slice(2))); else if (v === 's+') await symSheet(null); else if (v.startsWith('s:')) await symSheet(D.sym.find(k => k.id === v.slice(2))); else if (v === 't+') await typeSheet(null); else if (v.startsWith('L:')) await typeWords(v.slice(2)); else if (v[0] === 't') await typeSheet(D.types.find(k => k.id === v.slice(2)));
     else if (v === 'undo' && await ask('تراجع عن آخر تعديل؟', 'القاموس والتنسيق هيرجعوا زي ما كانوا قبله.', 'تراجع')) { const o = normD(JSON.parse(D.prev), !open_()); o.q = D.q; D = o; await retro(live(D).filter(k => !k.ask), true); await saveDict(); toast('رجع زي ما كان'); }
   }
   if (page === 'home') home(); if (page === 'view') view(cur);

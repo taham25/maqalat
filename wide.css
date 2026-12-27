@@ -21,10 +21,10 @@ body{display:flex}#app{flex:1;min-width:0;order:2}#side{display:block;order:1;fl
 #app .view main{padding:30px var(--mm) 120px var(--end)}.view h2.wt{font-size:34px;line-height:1.4}.view .dl{margin-bottom:22px}
 #app .page:not(.view)>main{padding-inline:44px max(44px,calc(100% - 804px))}
 /* المحرر: الأدوات فوق النص */
-#app .hd{order:0}#app .tb{order:1;justify-content:flex-start;gap:4px;padding:6px calc(var(--mm) - 11px);border:0;border-bottom:1px solid var(--line);background:none}#app .strip{order:2;padding-inline:var(--mm);flex-wrap:wrap;border:0;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--card) 62%,var(--bg));max-height:166px;overflow:auto}#app .strip:empty{display:none}#app .strip button{min-height:38px;padding:0 12px;font-size:14px;background:var(--card)}#app .strip button.on{background:var(--acc)}
+#app .hd{order:0}#app .tb{order:1;justify-content:flex-start;gap:4px;padding:6px calc(var(--mm) - 11px);border:0;border-bottom:1px solid var(--line);background:none}#app .strip{order:2;padding-inline:var(--mm);flex-wrap:wrap;border:0;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--card) 62%,var(--bg));max-height:190px;overflow:auto}#app .strip:empty{display:none}#app .strip button{min-height:38px;padding:0 12px;font-size:14px;background:var(--card)}#app .strip button.on{background:var(--acc)}
 #app .ttl{order:3;font-size:30px;padding:30px var(--mm) 10px var(--end)}#app .ed{order:4;padding:8px var(--mm) 40vh var(--end)}
 #app .tb button{flex:none;height:42px;min-width:42px;padding:0 11px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:17px}#app .tb button:hover{background:var(--line)}#app .tb button.on:hover{background:var(--acc)}#app .tb .sw{width:20px;height:20px}#app .tb [data-c=qk]{display:none}
-#app .tb :is([data-c=blk],[data-c=dic],[data-c=size],[data-c=col],[data-c=al],[data-c=ls])::after{content:attr(aria-label);font-size:14px;color:var(--mut)}#app .tb [data-c=bold]{margin-inline-start:12px}#app .tb [data-c=underline]{margin-inline-end:12px}
+#app .tb :is([data-c=blk],[data-c=typ],[data-c=dic],[data-c=size],[data-c=col],[data-c=al],[data-c=ls])::after{content:attr(aria-label);font-size:14px;color:var(--mut)}#app .tb [data-c=bold]{margin-inline-start:12px}#app .tb [data-c=underline]{margin-inline-end:12px}
 .hd h1{font-size:14px}
 /* النوافذ: في النص، وAa والتفاصيل على الشمال جنب النص */
 #layer:not(:empty){align-items:center;z-index:8}.sheet{max-width:560px;margin:0 auto;border-radius:20px;padding:26px 28px;scrollbar-width:thin}
