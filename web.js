@@ -3,7 +3,9 @@
 const WEB = (() => {
   const K = 'maqalat.', get = k => { try { return localStorage.getItem(K + k); } catch (e) { return null; } }, put = (k, v) => { try { v === null ? localStorage.removeItem(K + k) : localStorage.setItem(K + k, v); return true; } catch (e) { return false; } };
   const J = s => { try { return JSON.parse(s); } catch (e) { return null; } };
-  window.Native = {
+  // جوه تطبيق أندرويد: البيانات بتفضل في ملف التطبيق نفسه، والملفات والرجوع عن طريقه
+  const H = window.Native;
+  window.Native = H ? { load: b => H.load(!!b), save(s) { const ok = H.save(s); if (ok) queue(); return ok; }, saveFile: (n, b) => H.saveFile(n, b), pickFile: () => H.pickFile(), exit: () => H.exit(), paint: (c, d) => H.paint(c, !!d) } : {
     load: b => get(b ? 'bak' : 'data') || '',
     save(s) { const o = get('data'); if (o === s) return true; if (o) put('bak', o); if (!put('data', s)) { put('bak', null); if (!put('data', s)) return false; } queue(); return true; },
     saveFile(name, b) { const u = URL.createObjectURL(new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))])), a = document.createElement('a'); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); onSaved(true); },
@@ -48,7 +50,7 @@ const WEB = (() => {
     persist(); if (page === 'view' && find(cur) && plain.has(cur) && was === open_()) { const y = $('#mn').scrollTop; view(cur); $('#mn').scrollTop = y; } else if (page === 'settings' && was === open_()) settings(); else home();
   }
   const quiet = () => page !== 'edit' && page !== 'order' && !layer.innerHTML && !ddClose && !moving;
-  const mark = (rev, s) => { cfg.rev = rev; put('sync', JSON.stringify(cfg)); put('base', JSON.stringify(s)); last = Date.now(); put('at', String(last)); };
+  const mark = (rev, s) => { cfg.rev = rev; put('sync', JSON.stringify(cfg)); if (!put('base', JSON.stringify(s))) { put('bak', null); if (!put('base', JSON.stringify(s))) { put('base', null); toast('مساحة التخزين قربت تخلص'); } } last = Date.now(); put('at', String(last)); };
   async function sync() {
     if (!cfg) return; if (busy_) { again = true; return; } busy_ = true; clearTimeout(tm); set('run');
     try {
@@ -57,7 +59,7 @@ const WEB = (() => {
         if (g.data) { // Drive أحدث من اللي عندنا
           if (!quiet()) { set('hold'); busy_ = false; tm = setTimeout(sync, 5000); return; }
           const r = norm(sanState(g.data.data) || { items: [] }), l = norm(S); let m;
-          if (fresh(l)) m = { s: r }; else { m = merge(cfg.rev ? base : null, l, r); if (!cfg.rev && l.vault && r.vault && !same(l.vault, r.vault)) m = null; }
+          if (fresh(l)) m = { s: r }; else if (!cfg.rev && fresh(r)) m = { s: l }; else { m = merge(cfg.rev ? base : null, l, r); if (!cfg.rev && l.vault && r.vault && !same(l.vault, r.vault)) m = null; }
           if (!m) { busy_ = false; const v = await sheet('<h2>الجهاز وDrive مختلفين</h2><p>المفتاح في المكانين مش واحد، فمينفعش يتدمجوا. تختار أنهي نسخة؟ التانية هتفضل محفوظة في النسخ الاحتياطية على Drive.</p><div class="btns"><button class="btn p" data-v="r">نسخة Drive</button><button class="btn" data-v="l">نسخة الجهاز</button></div>'); busy_ = true;
             if (v === 'l') { await call({ op: 'keep', data: pack(r) }); const p = await call({ op: 'put', rev: g.rev, data: pack(l) }); if (p.stale) continue; mark(p.rev, l); set('ok'); break; } if (v !== 'r') { set('wait'); break; } await call({ op: 'keep', data: pack(l) }); m = { s: r }; }
           await take(m.s, m.both ? r.dict : null); mark(g.rev, r); if (m.dup) toast(`${U().a} اتعدل من جهازين، احتفظت بالنسختين`); continue;
@@ -83,7 +85,7 @@ const WEB = (() => {
   addEventListener('keydown', e => { const c = (e.ctrlKey || e.metaKey) && !e.altKey, k = e.code;
     if (c && k === 'KeyS') { e.preventDefault(); if (page === 'edit' && !layer.innerHTML) save(); } else if (c && page === 'edit' && ed && ed.contains(document.activeElement) && (k === 'KeyZ' || k === 'KeyY')) { e.preventDefault(); k === 'KeyY' || e.shiftKey ? redo() : undo(); }
     else if (e.key === 'Escape' && (page !== 'home' || layer.innerHTML || ddClose)) { e.preventDefault(); goBack(); } else if (e.key === 'Enter' && !e.isComposing && e.target.matches && e.target.matches('.sheet input:not(.pq)')) { const b = e.target.closest('.sheet').querySelector('.btn.p'); if (b) { e.preventDefault(); b.click(); } } });
-  function start() { history.replaceState(0, ''); history.pushState(1, ''); boot(); if (cfg) sync(); if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { }); }
-  return { start, row: it => `<h3>المزامنة</h3><div class="box">${it('gd', 'Google Drive', text())}</div>`, bind: () => $('#gd').onclick = setup, sync, parse, merge, get state() { return state; }, get cfg() { return cfg; } };
+  function start() { if (!H) { history.replaceState(0, ''); history.pushState(1, ''); } boot(); if (cfg) sync(); if ('serviceWorker' in navigator && location.protocol === 'https:') { const had = navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && page === 'home' && !open_() && !layer.innerHTML) location.reload(); }); navigator.serviceWorker.register('sw.js').catch(() => { }); } }
+  return { app: !!H, start, row: it => `<h3>المزامنة</h3><div class="box">${it('gd', 'Google Drive', text())}</div>`, bind: () => $('#gd').onclick = setup, sync, parse, merge, get state() { return state; }, get cfg() { return cfg; } };
 })();
 window.WEB = WEB;
