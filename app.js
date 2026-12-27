@@ -93,9 +93,12 @@ function listPage(box) {
   filterBar(); paintList();
 }
 function paintList() {
-  const o = open_(), all = docs(), list = all.filter(x => hit(x, D.q)), on = D.q && (D.q.p.length || D.q.k.length);
+  const o = open_(), all = docs(), list = all.filter(x => hit(x, D.q)), on = D.q && (D.q.p.length || D.q.k.length || D.q.a || D.q.b), s = o && D.q && D.q.s;
+  // ترتيب بزمن الأحداث: العرض بس بيتغير، وأرقام الفصول زي ما هي. اللي من غير تاريخ في الآخر
+  if (s) { const k = new Map(list.map((x, i) => [x, [evOf(x) ? evKey(evOf(x)) : 0, i]])); list.sort((x, y) => { const a = k.get(x), b = k.get(y); return !a[0] - !b[0] || (a[0] - b[0]) * s || a[1] - b[1]; }); } let yr = null;
   $('#ls').innerHTML = (on ? `<div class="cntr">${num(list.length)} من ${num(all.length)}</div>` : '') + (list.map(x => { const c = plain.get(x.id), who = byType(c, 'p').filter(z => z.w.id !== 'me').slice(0, 4).map(z => z.w.w).join('، ');
-    return o ? `<button class="row ch" data-id="${x.id}"><b>${escH(ttl(x))}</b><small>${num(words(c.b))} كلمة${who ? '، ' + escH(who) : ''}</small></button>` : `<button class="row" data-id="${x.id}"><b>${escH(ttl(x))}</b><span>${escH(c.b.slice(0, 200))}</span></button>`; }).join('') || `<p class="empty">${on ? `مفيش ${U().a} فيه كل اللي اخترته.` : o ? 'لسه مفيش فصول.<br>ابدأ بأول فصل.' : 'مفيش مقالات.'}</p>`);
+    const e = evOf(x), y = s ? (e ? e.split('-')[0] : 'من غير تاريخ') : null, hd = y !== yr ? `<div class="yr">${yr = y}</div>` : '';
+    return o ? `${hd}<button class="row ch" data-id="${x.id}"><b>${escH(ttl(x))}</b><small>${e ? evNice(e) + '، ' : ''}${num(words(c.b))} كلمة${who ? '، ' + escH(who) : ''}</small></button>` : `<button class="row" data-id="${x.id}"><b>${escH(ttl(x))}</b><span>${escH(c.b.slice(0, 200))}</span></button>`; }).join('') || `<p class="empty">${on ? `مفيش ${U().a} فيه كل اللي اخترته.` : o ? 'لسه مفيش فصول.<br>ابدأ بأول فصل.' : 'مفيش مقالات.'}</p>`);
   $('#ls').querySelectorAll('.row').forEach(r => { r.onclick = () => wide() ? WIDE.nav(() => view(r.dataset.id)) : view(r.dataset.id); if (r.dataset.id === cur && wide()) { r.classList.add('on'); r.setAttribute('aria-current', 'page'); } });
 }
 function view(id) {

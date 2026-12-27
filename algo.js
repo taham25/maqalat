@@ -110,7 +110,7 @@ def to_html(ch):
             cur = k
         body += "<%s%s>%s</%s>" % (part[0], re.sub(r' data-t="[^"]+"', "", part[1]), part[2], part[0])
     body += "</section>" if cur else ""
-    names, meta = {f["id"]: f["n"] for f in d.get("f", [])}, ch.get("m") or {}
+    names, meta = {"ev": "تاريخ الأحداث", **{f["id"]: f["n"] for f in d.get("f", [])}}, ch.get("m") or {}
     info = "".join("<li><b>%s:</b> %s</li>" % (html.escape(names[k]), html.escape("، ".join(v) if isinstance(v, list) else str(v))) for k, v in meta.items() if k in names)
     base = ":root{--rd:19px}body{max-width:42em;margin:2em auto;padding:0 1em;font:19px/1.8 Amiri,serif}p{margin:0 0 .9em;white-space:pre-wrap}.th{color:#666;font-style:italic}font[size='2']{font-size:.82em}font[size='5']{font-size:1.3em}font[size='6']{font-size:1.65em}"
     return '<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>%s</title><style>%s</style><h1>%s</h1>%s</html>' % (html.escape(title(ch)), base + "".join(css), html.escape(title(ch)), ("<ul>%s</ul>" % info if info else "") + body)

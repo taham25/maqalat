@@ -1,4 +1,6 @@
 'use strict';
+// تاريخ الأحداث: "سنة" أو "سنة-شهر" أو "سنة-شهر-يوم"
+const evOk = t => { const m = /^(\d{1,4})(?:-(\d{1,2})(?:-(\d{1,2}))?)?$/.exec(typeof t === 'string' ? t : ''); if (!m || +m[1] < 1) return false; const mo = m[2] && +m[2], d = m[3] && +m[3]; return (!m[2] || mo >= 1 && mo <= 12) && (!m[3] || d >= 1 && d <= [31, +m[1] % 4 || !(+m[1] % 100) && +m[1] % 400 ? 28 : 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1]); };
 // النص المنسق: تنظيف، تحويل، قاموس. العلامات واسم المتكلم بيترسموا من القاموس وقت العرض، مش مكتوبين جوه النص
 const COL = [['c2', '#a10300', 'أحمر'], ['c5', '#ac4f00', 'برتقالي'], ['c9', '#776b00', 'أصفر دهبي'], ['c10', '#504e00', 'زيتوني'], ['c3', '#077006', 'أخضر'], ['c11', '#003d02', 'أخضر غامق'], ['c6', '#00615a', 'فيروزي'], ['c12', '#0071a0', 'سماوي'], ['c1', '#0055de', 'أزرق'], ['c13', '#131a66', 'كحلي'], ['c4', '#4d1d7f', 'بنفسجي'], ['c14', '#9c00aa', 'فوشيا'], ['c7', '#b11a6b', 'وردي'], ['c15', '#750031', 'عنابي'], ['c16', '#4e1d00', 'بني'], ['c8', '#696a6b', 'رمادي'], ['c17', '#333d41', 'رمادي غامق']];
 // درجات النسخ القديمة بتتحول لنفس اللون بدرجته الجديدة
@@ -23,7 +25,7 @@ function normD(d, a) {
   r.worlds = (ar(d.worlds) || []).filter(x => r.tracks.some(y => y.id === x.tr)).map(x => o({ id: x.id, tr: x.tr, n: t(x.n, 60), col: c(x.col) }));
   // قاموس من قبل المسارات: الرموز اللي المسارات محتاجاها تتنقل لرموز فاضية
   if (!Array.isArray(d.tracks)) { const used = new Set([...r.sym, ...r.tracks].map(x => x.s)); for (const x of r.sym) if (r.tracks.some(y => y.s === x.s)) { x.s = [x.id === 'msg' ? '=' : '~', '~', '=', '^', '%', '&', '@', '!'].find(k => !used.has(k)) || ''; used.add(x.s); } }
- if (d.prev) r.prev = d.prev; if (d.q && Array.isArray(d.q.p) && Array.isArray(d.q.k)) r.q = { p: d.q.p.map(String), k: d.q.k.map(String) }; return r;
+ if (d.prev) r.prev = d.prev; if (d.q && Array.isArray(d.q.p) && Array.isArray(d.q.k)) r.q = { p: d.q.p.map(String), k: d.q.k.map(String), ...(d.q.s === 1 || d.q.s === -1 ? { s: d.q.s } : {}), ...(evOk(d.q.a) ? { a: d.q.a } : {}), ...(evOk(d.q.b) ? { b: d.q.b } : {}) }; return r;
 }
 const cleanM = m => { if (!m || typeof m !== 'object') return undefined; const r = {}; for (const k in m) if (OKID.test(k)) r[k] = Array.isArray(m[k]) ? m[k].map(v => String(v).slice(0, 60)) : typeof m[k] === 'number' ? m[k] : String(m[k]); return r; };
 const escH = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

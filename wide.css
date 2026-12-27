@@ -4,7 +4,7 @@ body{display:flex}#app{flex:1;min-width:0;order:2}#side{display:block;order:1;fl
 .foc #side{display:none}
 /* القايمة */
 .sd{height:100%;display:flex;flex-direction:column;position:relative}.sd header{padding:14px 12px 8px;min-height:68px}.sd header h1{font-size:23px;padding-inline-start:10px}.sd .hb{height:40px;padding:0 10px;font-size:14px;background:none}.sd .ic{width:40px;height:40px}.sd .ic svg{width:22px;height:22px}
-.sd main{padding:4px 12px 16px;scrollbar-width:thin}.sd .dds{margin:0 6px 10px}.sd .ddb{min-height:42px;padding:0 12px;font-size:14px}.sd .chips{margin:0 6px 10px}.sd .chip{min-height:34px;font-size:13px}.sd .cntr{padding:2px 10px 6px}
+.sd main{padding:4px 12px 16px;scrollbar-width:thin}.sd .dds{margin:0 6px 10px}.sd .ddb{min-height:42px;padding:0 12px;font-size:14px}.sd .chips{margin:0 6px 10px}.sd .chip{min-height:34px;font-size:13px}.sd .cntr{padding:2px 10px 6px}.sd .yr{padding:12px 12px 4px}
 .sd .row,.sd .row.ch{padding:11px 12px;border:0;border-radius:12px;margin-bottom:2px}.sd .row b,.sd .row.ch b{font-size:16px}.sd .row span{font-size:13.5px;-webkit-line-clamp:1}.sd .row:hover{background:color-mix(in srgb,var(--line) 55%,transparent)}.sd .row:hover b{color:inherit}
 .sd .row.on{background:var(--acc);color:var(--on)}.sd .row.on small,.sd .row.on span{color:inherit;opacity:.85}
 .sd footer{flex:none;display:flex;gap:10px;padding:12px 16px 16px;border-top:1px solid var(--line)}.sd .fab,.sd .qk{position:static;box-shadow:none}.sd .fab{flex:1;height:48px;justify-content:center;border-radius:12px}.sd .qk{border-radius:12px;flex:none}
