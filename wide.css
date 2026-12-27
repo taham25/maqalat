@@ -18,7 +18,7 @@ body{display:flex}#app{flex:1;min-width:0;order:2}#side{display:block;order:1;fl
 .rz,.rz *{cursor:col-resize!important;user-select:none!important;-webkit-user-select:none!important}
 #app header.sub{padding:10px 20px;min-height:64px}
 .view header.sub{position:static;border-color:transparent}.view.hide header.sub{transform:none}.view #bk{display:none}
-#app .view main{padding:30px var(--mm) 120px var(--end)}.view h2.wt{font-size:34px;line-height:1.4}.view .dl{margin-bottom:22px}
+#app .view main{padding:30px var(--mm) 120px var(--end)}.view h2.wt{font-size:34px;line-height:1.4}.view .dl:not(.ed_){margin-bottom:22px}
 #app .page:not(.view)>main{padding-inline:44px max(44px,calc(100% - 804px))}
 /* المحرر: الأدوات فوق النص */
 #app .hd{order:0}#app .tb{order:1;justify-content:flex-start;gap:4px;padding:6px calc(var(--mm) - 11px);border:0;border-bottom:1px solid var(--line);background:none}#app .strip{order:2;padding-inline:var(--mm);flex-wrap:wrap;border:0;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--card) 62%,var(--bg));max-height:190px;overflow:auto}#app .strip:empty{display:none}#app .strip button{min-height:38px;padding:0 12px;font-size:14px;background:var(--card)}#app .strip button.on{background:var(--acc)}

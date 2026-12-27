@@ -50,6 +50,7 @@ function persist() {
   if (!ok) toast('الحفظ فشل، راجع مساحة التخزين');
   return ok;
 }
+const VER = '1.7'; // رقم الإصدار: يزيد مع كل نشر، وبيظهر جنب العنوان
 const ZMIN = 12, ZMAX = 32; // حدود حجم الخط في العرض وفي أدوات التنسيق
 const FONTS = [['plex', 'بلكس', 'UI', 1, 1], ['readex-pro', 'ريدكس', 'readex-pro', 1, 1], ['vazirmatn', 'وزير متن', 'vazirmatn', 1, 1], ['almarai', 'المراعي', 'almarai', 1, 1], ['cairo', 'كايرو', 'cairo', .97, 1.06], ['markazi-text', 'مركزي', 'markazi-text', 1.2, .92], ['noto-naskh-arabic', 'نسخ', 'noto-naskh-arabic', 1.02, 1.1], ['amiri', 'الأميري', 'amiri', 1.14, 1.08]];
 const BG = { day: '#f3f6f5', night: '#101615', paper: '#f4ead3', black: '#000000' };
@@ -86,10 +87,11 @@ function home() {
 function listPage(box) {
   ddClose = null; if (D.q && !Array.isArray(D.q.p)) delete D.q;
   const o = open_(), u = U(), w = box !== app, go = w ? WIDE.nav : f => f(), add = `<button class="fab" id="add">${ic('plus')}${u.a} جديد</button>`, sw = o ? `<button class="qk" id="qk" aria-label="تبديل">${ic('swap')}</button>` : '';
-  box.innerHTML = `<div class="${w ? 'sd' : 'page'}"><header><h1>${o ? 'الفصول' : 'مقالات'}</h1>${docs().length > 1 ? `<button class="hb" id="or">${ic('sort')}رتّب</button>` : ''}<button class="ic" id="dk" aria-label="القاموس">${ic('book')}</button><button class="ic" id="st" aria-label="الإعدادات">${ic('set')}</button></header>
+  box.innerHTML = `<div class="${w ? 'sd' : 'page'}"><header><h1>${o ? 'الفصول' : 'مقالات'}</h1><button class="ver" id="vr" aria-label="الإصدار ${VER}">${VER}</button>${docs().length > 1 ? `<button class="hb" id="or">${ic('sort')}رتّب</button>` : ''}<button class="ic" id="dk" aria-label="القاموس">${ic('book')}</button><button class="ic" id="st" aria-label="الإعدادات">${ic('set')}</button></header>
   <main id="${w ? 'sm' : 'mn'}"><div class="dds" id="ds"></div><div class="chips" id="cs"></div><div id="ls"></div></main><div class="ddp" id="dp" hidden></div>
   ${w ? `<footer>${add}${sw}</footer>` : add + sw}</div>`;
   $('#st').onclick = () => go(settings); $('#add').onclick = () => go(() => o ? newChapter() : edit(null)); $('#dk').onclick = w ? WIDE.dict : dictSheet; if ($('#or')) $('#or').onclick = () => go(orderPage); if (o) $('#qk').onclick = quick;
+  if (window.WEB) { $('#vr').onclick = () => WEB.check(1); WEB.badge(); }
   filterBar(); paintList();
 }
 function paintList() {
@@ -104,8 +106,8 @@ function paintList() {
 function view(id) {
   page = 'view'; cur = id; ed = null; look(); const x = find(id), c = plain.get(id);
   app.innerHTML = `<div class="page view"><header class="sub"><button class="ic" id="bk" aria-label="رجوع">${ic('back')}</button><h1></h1><button class="ic" id="aa" aria-label="شكل القراءة">Aa</button><button class="ic" id="ed" aria-label="تعديل">${ic('pen')}</button><button class="ic" id="mo" aria-label="خيارات">${ic('more')}</button></header>
-  <main id="mn"><h2 class="wt">${escH(ttl(x))}</h2><button class="dl" id="dt">${escH(metaLine(x))}${ic('fwd')}</button><div class="tx">${c.h}</div></main>${quickBtn()}</div>`;
-  $('#bk').onclick = back; $('#aa').onclick = aaSheet; $('#ed').onclick = () => edit(id); $('#mo').onclick = () => docMenu(x); $('#dt').onclick = () => detail(x); if ($('#qk')) $('#qk').onclick = quick;
+  <main id="mn"><h2 class="wt">${escH(ttl(x))}</h2>${open_() ? `<button class="dl ed_" id="de">تاريخ الأحداث: <b>${evOf(x) ? evNice(evOf(x)) : 'أضف'}</b>${ic('fwd')}</button>` : ''}<button class="dl" id="dt">${escH(metaLine(x))}${ic('fwd')}</button><div class="tx">${c.h}</div></main>${quickBtn()}</div>`;
+  $('#bk').onclick = back; $('#aa').onclick = aaSheet; $('#ed').onclick = () => edit(id); $('#mo').onclick = () => docMenu(x); $('#dt').onclick = () => detail(x); if ($('#de')) $('#de').onclick = () => { detail(x); const i = $('#ev input'); if (i) i.focus(); }; if ($('#qk')) $('#qk').onclick = quick;
   markRuns($('.view .tx')); const m = $('#mn'), v = $('.view'); let last = 0; const t0 = Date.now(); m.onscroll = () => { const y = m.scrollTop; if (Date.now() - t0 < 400) { last = y; return; } if (Math.abs(y - last) < 8) return; v.classList.toggle('hide', y > last && y > 90); last = y; }; m.onclick = () => v.classList.remove('hide'); if (wide()) WIDE.page();
 }
 // قلب سريع من الفصول للمقالات

@@ -86,3 +86,5 @@ input[type=date]{min-height:48px}
 .dds>.ddb:nth-child(3){grid-column:1/-1}
 .ev{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px}.ev .fld{margin:0}.ev input{text-align:center;font-variant-numeric:tabular-nums}.ev+p{font-size:14px;color:var(--mut);margin:6px 0 0}.tp{padding:4px 16px 14px}.tp .chk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tp .chk button{padding:0 4px}#tn:empty{display:none}
 .yr{font-size:14px;font-weight:700;color:var(--acc);padding:16px 0 4px}
+.ver{font-size:12px;font-weight:500;color:var(--mut);padding:8px;margin:6px 0 0;margin-inline-end:auto;border-radius:8px;font-variant-numeric:tabular-nums}.ver.nw{background:var(--acc);color:var(--on);padding:3px 9px;margin-inline-start:8px;white-space:nowrap}header h1:has(+.ver){flex:none}
+.dl.ed_{display:flex;margin-bottom:0}.dl.ed_ b{color:var(--acc);font-weight:600}.dl.ed_+.dl{min-height:34px}

@@ -23,7 +23,7 @@ function evBind(h, f) {
     const [d, m, y] = I.map(z => +z.value || 0), t = y ? [y, ...(m ? [m, ...(d ? [d] : [])] : [])].join('-') : ''; f(evOk(t) && !(d && !m) ? t : '', !y ? (d || m ? 'اكتب السنة عشان التاريخ يتحفظ.' : '') : d && !m ? 'اكتب الشهر كمان.' : !evOk(t) ? 'التاريخ ده مش موجود.' : ''); }; });
 }
 // سطر واحد تحت العنوان
-function metaLine(x) { const c = plain.get(x.id), who = byType(c, 'p').filter(z => z.w.id !== 'me').slice(0, 3).map(z => z.w.w); return [evOf(x) && evNice(evOf(x)), num(words(c.b)) + ' كلمة', ...who].filter(Boolean).join('، '); }
+function metaLine(x) { const c = plain.get(x.id), who = byType(c, 'p').filter(z => z.w.id !== 'me').slice(0, 3).map(z => z.w.w); return [num(words(c.b)) + ' كلمة', ...who].join('، '); }
 const splitTags = s => [...new Set(s.split(/[,،\n]/).map(t => t.trim()).filter(Boolean))];
 const tagsOf = (x, f = 'kw') => [].concat((plain.get(x.id).m || {})[f] || []);
 const allTags = f => { const m = new Map(); for (const x of docs()) for (const t of tagsOf(x, f)) m.set(t, (m.get(t) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };

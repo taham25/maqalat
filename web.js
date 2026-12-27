@@ -86,13 +86,28 @@ const WEB = (() => {
     if (!v) return; const c = parse(t, kc); if (!c) return toast('الرابط ده مش مظبوط'); cfg = { ...c, rev: 0 }; await baseDel(); await sync(); if (state === 'bad' || state === 'err' && !cfg.rev) { const m = text(); cfg = null; clearTimeout(tm); put('sync', null); set('off'); return toast(m === LABEL.bad ? m : 'مقدرتش أوصل للسكريبت، راجع الرابط'); } put('sync', JSON.stringify(cfg)); if (state === 'ok') toast('اتربط بـ Drive');
   }
   // ---------- المتصفح ----------
-  addEventListener('online', () => queue(500)); document.addEventListener('visibilitychange', () => { if (cfg) document.hidden ? queue(50) : queue(300); }); setInterval(() => { if (cfg && !document.hidden && !busy_ && state !== 'bad') sync(); }, 60000);
+  addEventListener('online', () => queue(500)); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); if (cfg) document.hidden ? queue(50) : queue(300); }); setInterval(() => { if (cfg && !document.hidden && !busy_ && state !== 'bad') sync(); }, 60000);
   addEventListener('beforeunload', e => { if (typeof page !== 'undefined' && page === 'edit' && ed && dirty()) { queueDraft(true); e.preventDefault(); } });
   addEventListener('popstate', () => { if (page === 'home' && !layer.innerHTML && !ddClose) return history.back(); history.pushState(1, ''); goBack(); });
   addEventListener('keydown', e => { const c = (e.ctrlKey || e.metaKey) && !e.altKey, k = e.code;
     if (c && k === 'KeyS') { e.preventDefault(); if (page === 'edit' && !layer.innerHTML) save(); } else if (c && page === 'edit' && ed && ed.contains(document.activeElement) && (k === 'KeyZ' || k === 'KeyY')) { e.preventDefault(); k === 'KeyY' || e.shiftKey ? redo() : undo(); }
     else if (e.key === 'Escape' && (page !== 'home' || layer.innerHTML || ddClose)) { e.preventDefault(); goBack(); } else if (e.key === 'Enter' && !e.isComposing && e.target.matches && e.target.matches('.sheet input:not(.pq)')) { const b = e.target.closest('.sheet').querySelector('.btn.p'); if (b) { e.preventDefault(); b.click(); } } });
-  function start() { if (!H) { history.replaceState(0, ''); history.pushState(1, ''); } boot(); if (cfg) sync(); if ('serviceWorker' in navigator && location.protocol === 'https:') { const had = navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && page === 'home' && !open_() && !layer.innerHTML) location.reload(); }); navigator.serviceWorker.register('sw.js').catch(() => { }); } }
-  return { app: !!H, start, row: it => `<h3>المزامنة</h3><div class="box">${it('gd', 'Google Drive', text())}</div>`, bind: () => $('#gd').onclick = setup, sync, parse, merge, get state() { return state; }, get cfg() { return cfg; } };
+  // ---------- الإصدار ----------
+  // version.json مش بيتخزن، فبيقول دايما آخر إصدار منشور
+  let newer = '', swapped = false, seen = 0; const idle = () => page === 'home' && !open_() && !layer.innerHTML && !ddClose, later_ = (a, b) => { const p = v => v.split('.').map(Number), [x, y] = [p(a), p(b)]; return x[0] - y[0] || (x[1] || 0) - (y[1] || 0); };
+  const badge = () => { const b = document.querySelector('#vr'); if (b) { b.textContent = newer ? 'تحديث ' + newer : VER; b.classList.toggle('nw', !!newer); } };
+  async function check(manual) {
+    if (!manual && Date.now() - seen < 60000 && !swapped) return; seen = Date.now(); let v = '';
+    try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); v = String((await r.json()).v || ''); } catch (e) { if (manual) toast(`مقدرتش أتأكد، راجع النت. الإصدار اللي معاك ${VER}`); return; }
+    newer = /^\d+\.\d+$/.test(v) && later_(v, VER) > 0 ? v : ''; badge(); if (!newer) { if (manual) toast(`إنت على آخر إصدار: ${VER}`); return; }
+    let tried = ''; try { tried = sessionStorage.getItem(K + 'upd'); sessionStorage.setItem(K + 'upd', newer); } catch (e) { tried = newer; } if (manual || idle() && tried !== newer) update(manual);
+  }
+  async function update(manual) {
+    if (page === 'edit') return toast('احفظ اللي بتكتبه الأول'); if (open_() && !await ask(`تحديث للإصدار ${newer}؟`, 'التطبيق هيتفتح من جديد، وهتكتب المفتاح تاني.', 'حدّث')) return;
+    await flush(); const sw = navigator.serviceWorker, reg = sw && await sw.getRegistration().catch(() => null); if (!reg || swapped) return location.reload(); if (manual) toast('بينزل الإصدار الجديد');
+    const got = new Promise(ok => { sw.addEventListener('controllerchange', () => ok(true), { once: true }); setTimeout(() => ok(false), 25000); }); reg.update().catch(() => { }); if (await got) { if (manual || idle()) location.reload(); } else if (manual) toast('الإصدار الجديد لسه بيتنشر، جرب بعد شوية');
+  }
+  function start() { if (!H) { history.replaceState(0, ''); history.pushState(1, ''); } boot(); if (cfg) sync(); if ('serviceWorker' in navigator && isSecureContext) { const had = navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had) return; swapped = true; if (idle()) location.reload(); else check(); }); navigator.serviceWorker.register('sw.js').catch(() => { }); } check(); }
+  return { app: !!H, start, check, badge, row: it => `<h3>المزامنة</h3><div class="box">${it('gd', 'Google Drive', text())}</div>`, bind: () => $('#gd').onclick = setup, sync, parse, merge, get state() { return state; }, get cfg() { return cfg; } };
 })();
 window.WEB = WEB;
