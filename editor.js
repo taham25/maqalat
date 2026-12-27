@@ -188,8 +188,9 @@ function tool(c) {
   if (c === 'ls') put([['insertUnorderedList', '• نقط'], ['insertOrderedList', '1. أرقام'], ['indent', 'مستوى داخلي'], ['outdent', 'مستوى خارجي']], v => cmd(() => { if (/dent/.test(v) && !blockOf(rng().startContainer).closest('li')) return toast('دي للقوائم بس'); if (/List/.test(v)) selBlocks().forEach(plainP); ex(v); }, 1));
 }
 async function edMenu() {
-  const p = getPos(), v = await sheet(`<h2>إعدادات المحرر</h2><div class="box">${[['aa', 'شكل القراءة والكتابة', 'الخط والمسافات والخلفية'], ['dict', 'القاموس والرموز', 'الأشخاص والكلمات وأنواع الفقرات'], ['help', 'شرح الاستخدام', '']].map(a => `<button class="it" data-v="${a[0]}"><div>${a[1]}${a[2] ? `<small>${a[2]}</small>` : ''}</div></button>`).join('')}</div>`);
+  const p = getPos(), v = await sheet(`<h2>إعدادات المحرر</h2><div class="box">${[['aa', 'شكل القراءة والكتابة', 'الخط والمسافات والخلفية'], ['dict', 'القاموس والرموز', 'الأشخاص والكلمات وأنواع الفقرات'], ['help', 'شرح الاستخدام', ''], ...(open_() ? [['join', 'ضم فصول', 'بيحفظ اللي كتبته الأول']] : [])].map(a => `<button class="it" data-v="${a[0]}"><div>${a[1]}${a[2] ? `<small>${a[2]}</small>` : ''}</div></button>`).join('')}</div>`);
   if (v === 'aa') await aaSheet(); if (v === 'dict') await dictSheet(); if (v === 'help') await sheet(helpHTML()); if (page === 'edit') sv = p;
+  if (v === 'join') { await save(); if (page === 'view' && find(cur)) return joinSheet(find(cur)); }
 }
 async function save() {
   if (moving) return; moving = true;
