@@ -265,8 +265,11 @@ async function restore(o) {
 // مقالات من ملف نصي: كل عنوان # أو ## مقال، و### عنوان فرعي. من غير عناوين: أول سطر هو العنوان
 const artTitle = t => strip(t).replace(/\*\*/g, '').replace(/^#+\s*/, '').replace(/^المقال\s*(رقم\s*)?[\d٠-٩]+\s*[:：.\-–)]\s*/, '').trim();
 function mdHTML(L) {
-  const inl = t => escH(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'), o = []; let li = null; const end = () => { if (li) o.push(`<${li[0]}>${li[1].map(x => `<li>${x}</li>`).join('')}</${li[0]}>`); li = null; };
-  for (const l of L) { const t = l.trim(); let m; if (!t || /^(-{3,}|\*{3,})$/.test(t)) continue; if (m = /^(?:([-*•])|\d+[.)])\s+(.+)$/.exec(t)) { const k = m[1] ? 'ul' : 'ol'; if (!li || li[0] !== k) { end(); li = [k, []]; } li[1].push(inl(m[2])); continue; } end(); m = /^#{1,6}\s+(.+)$/.exec(t); o.push(m ? `<p data-k="hd">${inl(m[1].replace(/\*\*/g, ''))}</p>` : `<p>${inl(t)}</p>`); }
+  const inl = t => escH(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'), o = []; let st = []; // st = القوايم المفتوحة: [المسافة قبلها، نوعها]
+  const end = (n = 0) => { while (st.length > n) o.push(`</${st.pop()[1]}>`); };
+  for (const l of L) { const t = l.trim(); let m; if (!t || /^(-{3,}|\*{3,})$/.test(t)) continue;
+    if (m = /^(?:([-*•])|\d+[.)])\s+(.+)$/.exec(t)) { const k = m[1] ? 'ul' : 'ol', w = l.replace(/\t/g, '    ').search(/\S/); while (st.length > 1 && w < st[st.length - 1][0]) end(st.length - 1); let p = st[st.length - 1]; if (p && w <= p[0] + 1 && p[1] !== k) { end(st.length - 1); p = st[st.length - 1]; if (p && w <= p[0]) p = null; } if (!p || w > p[0] + 1) { o.push(`<${k}>`); st.push([w, k]); } o.push(`<li>${inl(m[2])}</li>`); continue; }
+    end(); m = /^#{1,6}\s+(.+)$/.exec(t); o.push(m ? `<p data-k="hd">${inl(m[1].replace(/\*\*/g, ''))}</p>` : `<p>${inl(t)}</p>`); }
   end(); return clean(doc(o.join('')));
 }
 function parseArts(s) {
