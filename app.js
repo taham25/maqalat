@@ -142,12 +142,26 @@ function grow(x, n) {
   const now = lv.indexOf(x.body); if (now < 0) return false; let k = now; while (k < lv.length - 1 && words(lv[k]) < n * .1 - 15) k++;
   if (k > now) { x.body = lv[k]; putH(x, artH(x.body)); } return k > now;
 }
+const stock = x => ALL.some(c => c.t === x.title); // مقال من اللي جايين مع التطبيق
+function giveArt(x, a) {
+  const F = ['title', 'body', 'h', 'm', 'up', 'cr', 'man'], own = !stock(x), w = {}; for (const k of F) { w[k] = x[k]; if (a[k] === undefined) delete x[k]; else x[k] = a[k]; }
+  if (own) { for (const k of F) if (w[k] === undefined) delete a[k]; else a[k] = w[k]; delete a.seed; } else { delete x.seed; S.items = S.items.filter(y => y !== a); }
+}
+// نقل كل الفصول اللي ورا مقالات التطبيق القديمة لمقالات المستخدم الفاضية بالترتيب، ومسح القديمة
+const movable = () => { const mine = freeArts().filter(a => !stock(a)), old = chapters().filter(stock); return { mine, old, rest: S.items.filter(x => !x.p && !x.del && stock(x)) }; };
+async function moveArts() {
+  const { mine, old, rest } = movable(), n = Math.min(mine.length, old.length), left = old.length - n; if (!mine.length || !old.length && !rest.length) return toast('مفيش حاجة تتنقل');
+  const l = old.slice(0, n).map((x, i) => `${esc(ttl(x))} ← ${esc(mine[i].title)}`);
+  if (!await ask('نقل الفصول لمقالاتك؟', `${l.slice(0, 12).join('<br>')}${n > 12 ? '<br>…' : ''}${n ? '<br><br>' : ''}المقالات القديمة هتتمسح، والفصول نفسها مش هتتغير.${left ? ` ${num(left)} من الفصول هيفضلوا ورا القديمة لحد ما تضيف مقالات.` : ''}`, 'انقل')) return;
+  await flush(); const old_ = JSON.stringify(S); old.slice(0, n).forEach((x, i) => giveArt(x, mine[i])); S.items = S.items.filter(x => !rest.includes(x));
+  if (!persist()) { S = JSON.parse(old_); return home(); } before = old_; toast(`اتنقل ${num(n)}${left ? `، فاضل ${num(left)}` : ''}`); settings();
+}
 async function docMenu(x) {
   const o = open_(), u = U(), v = await sheet(`<div class="box">${[['meta', 'التفاصيل', o ? 'الرقم والكلمات الدلالية والأشخاص' : 'الكلمات الدلالية والأشخاص'], ...(o ? [['next', 'فصل جديد بعد ده', ''], ['cover', 'المقال الظاهر', 'اللي بيبان لما الوضع العادي يكون شغال']] : [])].map(a => `<button class="it" data-v="${a[0]}"><div>${a[1]}${a[2] ? `<small>${a[2]}</small>` : ''}</div></button>`).join('')}<button class="it red" data-v="del"><div>حذف ${u.the}</div></button></div>`);
   if (v === 'meta') return detail(x); if (v === 'next') return newChapter(pos(x) + 1);
   if (v === 'cover') { const n = await coverSheet(x), a = n && freeArts().find(k => k.title === n.t && k.body === n.b);
     // اختار مقال فاضي من مقالاته: الفصل ياخده، والمقال القديم لو بتاعه هو يرجع فاضي
-    if (a) { const F = ['title', 'body', 'h', 'm', 'up', 'cr', 'man'], own = !COVERS.some(c => c.t === x.title), w = {}; for (const k of F) { w[k] = x[k]; if (a[k] === undefined) delete x[k]; else x[k] = a[k]; } if (own) { for (const k of F) if (w[k] === undefined) delete a[k]; else a[k] = w[k]; delete a.seed; } else S.items = S.items.filter(y => y !== a); persist(); if (page === 'view') view(x.id); }
+    if (a) { giveArt(x, a); persist(); if (page === 'view') view(x.id); }
     else if (n) { if (n.t !== x.title || n.b !== x.body) { delete x.h; delete x.m; delete x.up; const c = COVERS.find(k => k.t === n.t); if (c && n.b.startsWith(c.b)) delete x.man; } x.title = n.t; x.body = n.b; putH(x, x.h || artH(x.body)); grow(x, words(plain.get(x.id).b)); persist(); if (page === 'view') view(x.id); } }
   if (v === 'del' && await ask(`حذف ${u.the}؟`, o ? 'هتلاقيه في المحذوفات في الإعدادات لو حبيت ترجعه.' : escH(ttl(x)), 'حذف', 1)) { if (x.p) x.del = 1; else S.items = S.items.filter(y => y !== x); if (!o) plain.delete(x.id); persist(); home(); }
 }
@@ -168,19 +182,19 @@ function settings() {
   <h3>العرض</h3>${bgRow('data-bg')}
   <h3>اضف API</h3><div class="fld"><input id="api" type="${PT}" dir="auto" placeholder="API key" aria-label="API key" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="ic" id="ey" aria-label="إظهار">${ic('eye')}</button></div><div class="box">${it('cp', 'Change API', 'تغيير المفتاح الحالي بمفتاح جديد')}</div>
   <h3>التفاصيل</h3><div class="box">${it('fs', 'الحقول', 'حقولك الخاصة في تفاصيل كل ' + U().a)}</div>
-  ${window.WEB ? WEB.row(it) : ''}<h3>البيانات</h3><div class="box">${it('bx', 'تصدير البيانات', 'نسخة كاملة من التطبيق في ملف واحد')}${it('bi', 'استيراد البيانات', 'من نسخة صدرتها قبل كده')}${it('ba', 'إضافة مقالات من ملف', 'ملف نصي فيه مقال أو أكتر، والمكرر مش بيتضاف')}${before ? it('bu', 'تراجع عن الاستيراد', 'يرجع اللي كان موجود قبله') : ''}</div>
-  ${o ? `<h3>الفصول المشفرة</h3><div class="box">${it('ex', 'تصدير المقالات المشفرة', 'ملف zip فيه كل فصل جوه مقاله')}${it('al', 'تصدير الألجوريذم والباسورد', 'ملف منفصل، الباسورد مكتوب فيه صريح')}${it('im', 'استيراد مقالات مشفرة', 'لو الملف بباسورد تاني هيطلبه منك')}</div>
+  ${window.WEB ? WEB.row(it) : ''}<h3>البيانات</h3><div class="box">${it('bx', 'تصدير البيانات', 'نسخة كاملة من التطبيق في ملف واحد')}${it('bi', 'استيراد البيانات', 'من نسخة صدرتها قبل كده')}${it('ba', 'إضافة مقالات من ملف', 'ملف نصي فيه مقال أو أكتر، والمكرر مش بيتضاف')}${before ? it('bu', 'تراجع عن آخر استيراد أو نقل', 'البيانات ترجع زي ما كانت قبله') : ''}</div>
+  ${o ? `<h3>الفصول المشفرة</h3><div class="box">${movable().mine.length && (movable().old.length || movable().rest.length) ? it('mv', 'نقل الفصول لمقالاتك', 'ورا مقالاتك الفاضية بالترتيب، ومسح المقالات القديمة') : ''}${it('ex', 'تصدير المقالات المشفرة', 'ملف zip فيه كل فصل جوه مقاله')}${it('al', 'تصدير الألجوريذم والباسورد', 'ملف منفصل، الباسورد مكتوب فيه صريح')}${it('im', 'استيراد مقالات مشفرة', 'لو الملف بباسورد تاني هيطلبه منك')}</div>
   ${del.length ? `<h3>المحذوفات</h3><div class="box">${del.map(x => `<button class="it" data-del="${x.id}"><div>${esc(plain.get(x.id).t || 'بدون عنوان')}<small>${esc(x.title)}</small></div></button>`).join('')}</div>` : ''}` : ''}</main>${quickBtn()}</div>`;
-  $('#cp').onclick = changeApi; $('#fs').onclick = fieldsSheet; $('#bx').onclick = backup; if (window.WEB) WEB.bind(); $('#bi').onclick = $('#ba').onclick = () => N.pickFile(); if (before) $('#bu').onclick = async () => { if (await ask('تراجع عن الاستيراد؟', 'البيانات هترجع زي ما كانت قبله.', 'تراجع')) swapIn(before, null); }; if (o && $('#qk')) $('#qk').onclick = quick; const paintBg = () => app.querySelectorAll('[data-bg]').forEach(b => b.classList.toggle('on', b.dataset.bg === S.bg)); paintBg();
+  $('#cp').onclick = changeApi; $('#fs').onclick = fieldsSheet; $('#bx').onclick = backup; if (window.WEB) WEB.bind(); $('#bi').onclick = $('#ba').onclick = () => N.pickFile(); if (before) $('#bu').onclick = async () => { if (await ask('تراجع؟', 'البيانات هترجع زي ما كانت قبل آخر استيراد أو نقل، وأي كتابة بعده هتروح.', 'تراجع')) swapIn(before, null); }; if (o && $('#qk')) $('#qk').onclick = quick; const paintBg = () => app.querySelectorAll('[data-bg]').forEach(b => b.classList.toggle('on', b.dataset.bg === S.bg)); paintBg();
   $('#bk').onclick = back; $('#ey').onclick = () => { const a = $('#api'); if (PT !== 'password') a.classList.toggle('sec'); else a.type = a.type === 'password' ? 'text' : 'password'; };
   $('#api').onkeydown = e => { if (e.key === 'Enter') back(); };
   app.querySelectorAll('[data-bg]').forEach(b => b.onclick = () => { S.bg = b.dataset.bg; persist(); look(); paintBg(); });
   if (wide()) WIDE.page(); if (!o) return;
-  $('#ex').onclick = exportAll; $('#im').onclick = () => N.pickFile();
+  if ($('#mv')) $('#mv').onclick = moveArts; $('#ex').onclick = exportAll; $('#im').onclick = () => N.pickFile();
   $('#al').onclick = async () => { if (await ask('تصدير الباسورد؟', 'أي حد معاه الملف ده والمقالات المشفرة يقدر يقرا القصة. احفظهم في مكانين مختلفين.', 'تصدير')) N.saveFile('algorithm.py', b64(te.encode(algoFile(pw)))); };
   app.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
     const x = find(b.dataset.del), v = await sheet(`<h2>${esc(plain.get(x.id).t)}</h2><div class="btns"><button class="btn p" data-v="r">استرجاع</button><button class="btn d" data-v="d">حذف نهائي</button></div>`);
-    if (v === 'r') delete x.del; else if (v === 'd' && await ask('حذف نهائي؟', COVERS.some(c => c.t === x.title) ? 'الفصل مش هيرجع بعد كده.' : 'الفصل مش هيرجع بعد كده. المقال اللي قدامه هيفضل موجود وفاضي.', 'حذف', 1)) { if (COVERS.some(c => c.t === x.title)) S.items = S.items.filter(y => y !== x); else { delete x.p; delete x.del; } plain.delete(x.id); } else return;
+    if (v === 'r') delete x.del; else if (v === 'd' && await ask('حذف نهائي؟', stock(x) ? 'الفصل مش هيرجع بعد كده.' : 'الفصل مش هيرجع بعد كده. المقال اللي قدامه هيفضل موجود وفاضي.', 'حذف', 1)) { if (stock(x)) S.items = S.items.filter(y => y !== x); else { delete x.p; delete x.del; } plain.delete(x.id); } else return;
     persist(); settings();
   });
 }
