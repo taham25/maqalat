@@ -26,7 +26,8 @@ const WEB = (() => {
   const set = s => { state = s; const e = document.querySelector('#gd small'); if (e) e.textContent = text(); };
   async function call(o) { const r = await fetch(cfg.url, { method: 'POST', body: JSON.stringify({ k: cfg.key, ...o }), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', credentials: 'omit' }); const j = J(await r.text()); if (!j) throw Error('reply'); if (j.error) throw Error(j.error); return j; }
   function queue(ms = 3000) { if (!cfg) return; if (state === 'ok') set('wait'); clearTimeout(tm); tm = setTimeout(sync, ms); }
-  const fresh = s => !s.vault && !(s.adict && !same(s.adict, pubD(newDict(1)))) && s.items.every(x => x.seed && !x.del);
+  // نسخة لسه ماتكتبش فيها حاجة، حتى لو اتحط لها مفتاح
+  const fresh = s => !s.dict && !(s.adict && !same(s.adict, pubD(newDict(1)))) && s.items.every(x => x.seed && !x.del);
   const enc = s => canon([s.vault, s.dict, s.items.filter(x => x.p).map(x => [x.id, x.p]).sort()]);
 
   function merge(b, l, r) { // b = آخر نسخة اتفقنا عليها، l = الجهاز، r = Drive
@@ -59,7 +60,7 @@ const WEB = (() => {
         if (g.data) { // Drive أحدث من اللي عندنا
           if (!quiet()) { set('hold'); busy_ = false; tm = setTimeout(sync, 5000); return; }
           const r = norm(sanState(g.data.data) || { items: [] }), l = norm(S); let m;
-          if (fresh(l)) m = { s: r }; else if (!cfg.rev && fresh(r)) m = { s: l }; else { m = merge(cfg.rev ? base : null, l, r); if (!cfg.rev && l.vault && r.vault && !same(l.vault, r.vault)) m = null; }
+          if (fresh(l) && !S.draft && !fresh(r)) m = { s: r }; else if (!cfg.rev && fresh(r) && (l.vault || !r.vault)) m = { s: l }; else { m = merge(cfg.rev ? base : null, l, r); if (!cfg.rev && l.vault && r.vault && !same(l.vault, r.vault)) m = null; }
           if (!m) { busy_ = false; const v = await sheet('<h2>الجهاز وDrive مختلفين</h2><p>المفتاح في المكانين مش واحد، فمينفعش يتدمجوا. تختار أنهي نسخة؟ التانية هتفضل محفوظة في النسخ الاحتياطية على Drive.</p><div class="btns"><button class="btn p" data-v="r">نسخة Drive</button><button class="btn" data-v="l">نسخة الجهاز</button></div>'); busy_ = true;
             if (v === 'l') { await call({ op: 'keep', data: pack(r) }); const p = await call({ op: 'put', rev: g.rev, data: pack(l) }); if (p.stale) continue; mark(p.rev, l); set('ok'); break; } if (v !== 'r') { set('wait'); break; } await call({ op: 'keep', data: pack(l) }); m = { s: r }; }
           await take(m.s, m.both ? r.dict : null); mark(g.rev, r); if (m.dup) toast(`${U().a} اتعدل من جهازين، احتفظت بالنسختين`); continue;
