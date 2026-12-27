@@ -57,10 +57,18 @@ async function edit(id, d, at) {
   PZ = 0; ed.addEventListener('input', e => { if (!e.isComposing) { fixZ(); typed(e.inputType); } changed(); clearTimeout(hT); hT = setTimeout(commit, 500); });
   ed.addEventListener('compositionend', () => setTimeout(() => { if (!ed) return; fixZ(); typed(); changed(); }, 0));
   ed.addEventListener('beforeinput', e => { if (e.inputType === 'historyUndo') { e.preventDefault(); undo(); } if (e.inputType === 'historyRedo') { e.preventDefault(); redo(); } if (e.inputType === 'deleteContentBackward' && e.cancelable) { const r = rng(), b = r && r.collapsed && blockOf(r.startContainer); if (b && b.tagName === 'P' && (b.dataset.s || b.dataset.k || b.dataset.t) && !b.textContent) { e.preventDefault(); if (b.dataset.s || b.dataset.k) plainP(b); else delete b.dataset.t; commit(); changed(); } } });
-  ed.addEventListener('paste', e => { e.preventDefault(); paste(e.clipboardData.getData('text/plain')); }); ed.addEventListener('drop', e => e.preventDefault());
+  ed.addEventListener('paste', e => { e.preventDefault(); const q = e.clipboardData; if (!pasteArt(q.getData('text/plain'), q.getData('text/html'))) paste(q.getData('text/plain')); }); ed.addEventListener('drop', e => e.preventDefault());
   commit(); changed(); if (!id || d) { setPos([[ed.children.length - 1, 1e9], [ed.children.length - 1, 1e9]]); } else ed.scrollTop = ratio * (ed.scrollHeight - ed.clientHeight); if (wide()) WIDE.page();
 }
 document.addEventListener('selectionchange', () => { if (!ed) return; const r = rng(); if (!r) return; sv = getPos(); for (const k of ['bold', 'italic', 'underline']) { const b = $(`[data-c=${k}]`); if (b) b.classList.toggle('on', document.queryCommandState(k)); } selUI(); });
+// لصق مقال كامل بعناوينه في مقال جديد فاضي: العنوان يروح مكانه، والعناوين الفرعية تتنسق
+function pasteArt(t, html) {
+  if (open_() || ed.textContent.trim()) return false; const ti = $('#t'); let h = '', n = '';
+  if (/^#{1,6}\s+\S/m.test(t)) { const L = t.replace(/\r\n?/g, '\n').split('\n'), i = L.findIndex(l => l.trim()); if (!ti.value.trim() && /^#{1,2}\s/.test(L[i])) n = artTitle(L.splice(i, 1)[0]); h = mdHTML(L); }
+  else if (/<h[1-6][\s>]/i.test(html || '')) { const d = doc(html), a = d.querySelector('h1,h2,h3,h4,h5,h6'); if (!ti.value.trim() && d.textContent.trim().startsWith(a.textContent.trim())) { n = artTitle(a.textContent); a.remove(); } d.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach(z => { const p = document.createElement('p'); p.dataset.k = 'hd'; p.textContent = z.textContent; z.replaceWith(p); }); h = clean(d); }
+  if (!h || !doc(h).textContent.trim()) return false;
+  commit(); if (n) { ti.value = n; ti.dispatchEvent(new Event('input')); } ed.innerHTML = h; wrap(scan(ed, live(D).filter(w => !w.ask))); const e = ed.children.length - 1; setPos([[e, 1e9], [e, 1e9]]); commit(); changed(); return true;
+}
 function paste(t) {
   t = t.replace(/\r\n?/g, '\n'); if (!t || !rng()) return; commit(); const L = t.split('\n'), b0 = blockOf(rng().startContainer);
   if (L.length === 1 || !b0 || b0.tagName !== 'P') document.execCommand('insertText', false, L.join(' '));
@@ -190,12 +198,13 @@ async function save() {
     const o = open_(), t = $('#t').value.trim() || (open_() ? '' : 'بدون عنوان'), h = clean(ed), b = toText(doc(h), D); let x = eid && find(eid);
     if (!b.trim()) return toast('اكتب حاجة الأول');
     if (x && !dirty()) { await dropDraft(); persist(); return view(x.id); }
-    if (!x && o) { let c = freeCover(); if (!c) c = await coverSheet({ title: '', body: '' }, 'المقالات الجاهزة خلصت. اكتب مقال عادي يظهر مكان الفصل ده.'); if (!c) return; x = { id: uid(), title: c.t, body: c.b, p: '-' }; putH(x, artH(c.b)); }
+    // الفصل الجديد بياخد أول مقال فاضي زي ما هو بحجمه كامل، ولو خلصوا بياخد من الجاهز
+    let took = false, ran = false; if (!x && o && (x = freeArts()[0])) took = true; else if (!x && o) { ran = S.items.some(k => k.man); let c = freeCover(); if (!c) c = await coverSheet({ title: '', body: '' }, 'المقالات الجاهزة خلصت. اكتب مقال عادي يظهر مكان الفصل ده.'); if (!c) return; x = { id: uid(), title: c.t, body: c.b, p: '-' }; putH(x, artH(c.b)); }
     if (!x) x = { id: uid(), title: t, body: b };
     clearTimeout(dT); await flush(); const bak = JSON.stringify(x), old = plain.get(x.id), dk = o ? 'draft' : 'adraft', od = S[dk], now = Date.now();
-    plain.set(x.id, { ...(old || { cr: now }), t, h, b, up: now }); await store(x, 1); const nw = !S.items.includes(x); if (nw) { S.items.push(x); if (o && newPos) moveTo(x, newPos); } if (o) grow(x, words(b)); S[dk] = null;
+    plain.set(x.id, { ...(old || { cr: now }), t, h, b, up: now }); await store(x, 1); const nw = !S.items.includes(x); if (nw) S.items.push(x); if (took) delete x.seed; if (o && (took || nw && newPos)) moveTo(x, newPos || chapters().length); if (o) grow(x, words(b)); S[dk] = null;
     if (!persist()) { if (nw) S.items = S.items.filter(y => y !== x); else { for (const k in x) delete x[k]; Object.assign(x, JSON.parse(bak)); } old ? plain.set(x.id, old) : plain.delete(x.id); S[dk] = od; return; }
-    draft = null; const k = ed.scrollTop / Math.max(1, ed.scrollHeight - ed.clientHeight); view(x.id); const m = $('#mn'); m.scrollTop = k * (m.scrollHeight - m.clientHeight); toast('اتحفظ');
+    draft = null; const k = ed.scrollTop / Math.max(1, ed.scrollHeight - ed.clientHeight); view(x.id); const m = $('#mn'); m.scrollTop = k * (m.scrollHeight - m.clientHeight); toast(ran ? 'اتحفظ. مقالاتك الفاضية خلصت، فاتحط قدامه مقال جاهز' : 'اتحفظ');
   } finally { moving = false; }
 }
 async function leave() {

@@ -126,6 +126,8 @@ function flush() { clearTimeout(timer); if (pending) { const f = pending; pendin
 
 const freeCover = after => { const used = new Set(S.items.map(x => x.title)), n = COVERS.length, s = after ? COVERS.findIndex(c => c.t === after) + 1 : 0;
   for (let i = 0; i < n; i++) { const c = COVERS[(s + i) % n]; if (!used.has(c.t)) return c; } return null; };
+// المقالات الفاضية: مقالات المستخدم اللي مفيش وراها فصل، الأقدم الأول. الجاهزة بتاعة أول تشغيل في الآخر
+const freeArts = () => { const l = S.items.filter(x => !x.p && !x.del && x.title && x.body.trim()); return [...l.filter(x => !x.seed), ...l.filter(x => x.seed)]; };
 const sealB = async o => b64(await seal(key, unb64(S.vault.salt), o));
 const payload = (x, c) => { const o = { id: x.id, t: c.t, b: c.b, h: c.h }; for (const k of ['m', 'cr', 'up']) if (c[k]) o[k] = c[k]; return o; };
 async function store(x, man) {
@@ -143,7 +145,10 @@ function grow(x, n) {
 async function docMenu(x) {
   const o = open_(), u = U(), v = await sheet(`<div class="box">${[['meta', 'التفاصيل', o ? 'الرقم والكلمات الدلالية والأشخاص' : 'الكلمات الدلالية والأشخاص'], ...(o ? [['next', 'فصل جديد بعد ده', ''], ['cover', 'المقال الظاهر', 'اللي بيبان لما الوضع العادي يكون شغال']] : [])].map(a => `<button class="it" data-v="${a[0]}"><div>${a[1]}${a[2] ? `<small>${a[2]}</small>` : ''}</div></button>`).join('')}<button class="it red" data-v="del"><div>حذف ${u.the}</div></button></div>`);
   if (v === 'meta') return detail(x); if (v === 'next') return newChapter(pos(x) + 1);
-  if (v === 'cover') { const n = await coverSheet(x); if (n) { if (n.t !== x.title || n.b !== x.body) { delete x.h; delete x.m; delete x.up; const c = COVERS.find(k => k.t === n.t); if (c && n.b.startsWith(c.b)) delete x.man; } x.title = n.t; x.body = n.b; putH(x, x.h || artH(x.body)); grow(x, words(plain.get(x.id).b)); persist(); if (page === 'view') view(x.id); } }
+  if (v === 'cover') { const n = await coverSheet(x), a = n && freeArts().find(k => k.title === n.t && k.body === n.b);
+    // اختار مقال فاضي من مقالاته: الفصل ياخده، والمقال القديم لو بتاعه هو يرجع فاضي
+    if (a) { const F = ['title', 'body', 'h', 'm', 'up', 'cr', 'man'], own = !COVERS.some(c => c.t === x.title), w = {}; for (const k of F) { w[k] = x[k]; if (a[k] === undefined) delete x[k]; else x[k] = a[k]; } if (own) { for (const k of F) if (w[k] === undefined) delete a[k]; else a[k] = w[k]; delete a.seed; } else S.items = S.items.filter(y => y !== a); persist(); if (page === 'view') view(x.id); }
+    else if (n) { if (n.t !== x.title || n.b !== x.body) { delete x.h; delete x.m; delete x.up; const c = COVERS.find(k => k.t === n.t); if (c && n.b.startsWith(c.b)) delete x.man; } x.title = n.t; x.body = n.b; putH(x, x.h || artH(x.body)); grow(x, words(plain.get(x.id).b)); persist(); if (page === 'view') view(x.id); } }
   if (v === 'del' && await ask(`حذف ${u.the}؟`, o ? 'هتلاقيه في المحذوفات في الإعدادات لو حبيت ترجعه.' : escH(ttl(x)), 'حذف', 1)) { if (x.p) x.del = 1; else S.items = S.items.filter(y => y !== x); if (!o) plain.delete(x.id); persist(); home(); }
 }
 function coverSheet(x, note) {
@@ -151,7 +156,7 @@ function coverSheet(x, note) {
     let out = null;
     sheet(`<h2>المقال الظاهر</h2><p>${note || 'عدّله أو اختار مقال تاني. الفصل نفسه مش هيتغير.'}</p><div class="fld"><input id="ct" placeholder="عنوان المقال" aria-label="عنوان المقال"></div><div class="fld"><textarea id="cb" rows="8" placeholder="نص المقال" aria-label="نص المقال"></textarea></div><div class="btns"><button class="btn p" id="cs">حفظ</button><button class="btn" id="cn">مقال تاني</button></div>`, l => {
       const t = l.querySelector('#ct'), b = l.querySelector('#cb'); t.value = x.title; b.value = x.body;
-      l.querySelector('#cn').onclick = () => { const c = freeCover(t.value); if (!c) return toast('مفيش مقالات جاهزة تانية'); t.value = c.t; b.value = c.b; };
+      let i = 0; const mine = freeArts().filter(k => k !== x); l.querySelector('#cn').onclick = () => { const a = mine[i++], c = a ? { t: a.title, b: a.body } : freeCover(t.value); if (!c) return toast('مفيش مقالات جاهزة تانية'); t.value = c.t; b.value = c.b; };
       l.querySelector('#cs').onclick = () => { if (!t.value.trim() || !b.value.trim()) return toast('اكتب العنوان والنص'); out = { t: strip(t.value), b: strip(b.value) }; sheetDone(1); };
     }).then(() => res(out));
   });
@@ -163,10 +168,10 @@ function settings() {
   <h3>العرض</h3>${bgRow('data-bg')}
   <h3>اضف API</h3><div class="fld"><input id="api" type="${PT}" dir="auto" placeholder="API key" aria-label="API key" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="ic" id="ey" aria-label="إظهار">${ic('eye')}</button></div><div class="box">${it('cp', 'Change API', 'تغيير المفتاح الحالي بمفتاح جديد')}</div>
   <h3>التفاصيل</h3><div class="box">${it('fs', 'الحقول', 'حقولك الخاصة في تفاصيل كل ' + U().a)}</div>
-  ${window.WEB ? WEB.row(it) : ''}<h3>البيانات</h3><div class="box">${it('bx', 'تصدير البيانات', 'نسخة كاملة من التطبيق في ملف واحد')}${it('bi', 'استيراد البيانات', 'من نسخة صدرتها قبل كده')}${before ? it('bu', 'تراجع عن الاستيراد', 'يرجع اللي كان موجود قبله') : ''}</div>
+  ${window.WEB ? WEB.row(it) : ''}<h3>البيانات</h3><div class="box">${it('bx', 'تصدير البيانات', 'نسخة كاملة من التطبيق في ملف واحد')}${it('bi', 'استيراد البيانات', 'من نسخة صدرتها قبل كده')}${it('ba', 'إضافة مقالات من ملف', 'ملف نصي فيه مقال أو أكتر، والمكرر مش بيتضاف')}${before ? it('bu', 'تراجع عن الاستيراد', 'يرجع اللي كان موجود قبله') : ''}</div>
   ${o ? `<h3>الفصول المشفرة</h3><div class="box">${it('ex', 'تصدير المقالات المشفرة', 'ملف zip فيه كل فصل جوه مقاله')}${it('al', 'تصدير الألجوريذم والباسورد', 'ملف منفصل، الباسورد مكتوب فيه صريح')}${it('im', 'استيراد مقالات مشفرة', 'لو الملف بباسورد تاني هيطلبه منك')}</div>
   ${del.length ? `<h3>المحذوفات</h3><div class="box">${del.map(x => `<button class="it" data-del="${x.id}"><div>${esc(plain.get(x.id).t || 'بدون عنوان')}<small>${esc(x.title)}</small></div></button>`).join('')}</div>` : ''}` : ''}</main>${quickBtn()}</div>`;
-  $('#cp').onclick = changeApi; $('#fs').onclick = fieldsSheet; $('#bx').onclick = backup; if (window.WEB) WEB.bind(); $('#bi').onclick = () => N.pickFile(); if (before) $('#bu').onclick = async () => { if (await ask('تراجع عن الاستيراد؟', 'البيانات هترجع زي ما كانت قبله.', 'تراجع')) swapIn(before, null); }; if (o && $('#qk')) $('#qk').onclick = quick; const paintBg = () => app.querySelectorAll('[data-bg]').forEach(b => b.classList.toggle('on', b.dataset.bg === S.bg)); paintBg();
+  $('#cp').onclick = changeApi; $('#fs').onclick = fieldsSheet; $('#bx').onclick = backup; if (window.WEB) WEB.bind(); $('#bi').onclick = $('#ba').onclick = () => N.pickFile(); if (before) $('#bu').onclick = async () => { if (await ask('تراجع عن الاستيراد؟', 'البيانات هترجع زي ما كانت قبله.', 'تراجع')) swapIn(before, null); }; if (o && $('#qk')) $('#qk').onclick = quick; const paintBg = () => app.querySelectorAll('[data-bg]').forEach(b => b.classList.toggle('on', b.dataset.bg === S.bg)); paintBg();
   $('#bk').onclick = back; $('#ey').onclick = () => { const a = $('#api'); if (PT !== 'password') a.classList.toggle('sec'); else a.type = a.type === 'password' ? 'text' : 'password'; };
   $('#api').onkeydown = e => { if (e.key === 'Enter') back(); };
   app.querySelectorAll('[data-bg]').forEach(b => b.onclick = () => { S.bg = b.dataset.bg; persist(); look(); paintBg(); });
@@ -175,7 +180,7 @@ function settings() {
   $('#al').onclick = async () => { if (await ask('تصدير الباسورد؟', 'أي حد معاه الملف ده والمقالات المشفرة يقدر يقرا القصة. احفظهم في مكانين مختلفين.', 'تصدير')) N.saveFile('algorithm.py', b64(te.encode(algoFile(pw)))); };
   app.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
     const x = find(b.dataset.del), v = await sheet(`<h2>${esc(plain.get(x.id).t)}</h2><div class="btns"><button class="btn p" data-v="r">استرجاع</button><button class="btn d" data-v="d">حذف نهائي</button></div>`);
-    if (v === 'r') delete x.del; else if (v === 'd' && await ask('حذف نهائي؟', 'الفصل مش هيرجع بعد كده.', 'حذف', 1)) { S.items = S.items.filter(y => y !== x); plain.delete(x.id); } else return;
+    if (v === 'r') delete x.del; else if (v === 'd' && await ask('حذف نهائي؟', COVERS.some(c => c.t === x.title) ? 'الفصل مش هيرجع بعد كده.' : 'الفصل مش هيرجع بعد كده. المقال اللي قدامه هيفضل موجود وفاضي.', 'حذف', 1)) { if (COVERS.some(c => c.t === x.title)) S.items = S.items.filter(y => y !== x); else { delete x.p; delete x.del; } plain.delete(x.id); } else return;
     persist(); settings();
   });
 }
@@ -257,9 +262,29 @@ async function restore(o) {
   if (!await ask('استيراد البيانات؟', `النسخة فيها ${c(n.items)} مقال، بتاريخ ${nice(day(+o.at || 0)) || 'مش معروف'}. هتحل محل الموجود دلوقتي (${c(S.items)} مقال). تقدر تتراجع من الإعدادات لحد ما تقفل التطبيق.`, 'استيراد', 1)) return;
   swapIn(JSON.stringify(n), JSON.stringify(S));
 }
+// مقالات من ملف نصي: كل عنوان # أو ## مقال، و### عنوان فرعي. من غير عناوين: أول سطر هو العنوان
+const artTitle = t => strip(t).replace(/\*\*/g, '').replace(/^#+\s*/, '').replace(/^المقال\s*(رقم\s*)?[\d٠-٩]+\s*[:：.\-–)]\s*/, '').trim();
+function mdHTML(L) {
+  const inl = t => escH(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'), o = []; let li = null; const end = () => { if (li) o.push(`<${li[0]}>${li[1].map(x => `<li>${x}</li>`).join('')}</${li[0]}>`); li = null; };
+  for (const l of L) { const t = l.trim(); let m; if (!t || /^(-{3,}|\*{3,})$/.test(t)) continue; if (m = /^(?:([-*•])|\d+[.)])\s+(.+)$/.exec(t)) { const k = m[1] ? 'ul' : 'ol'; if (!li || li[0] !== k) { end(); li = [k, []]; } li[1].push(inl(m[2])); continue; } end(); m = /^#{1,6}\s+(.+)$/.exec(t); o.push(m ? `<p data-k="hd">${inl(m[1].replace(/\*\*/g, ''))}</p>` : `<p>${inl(t)}</p>`); }
+  end(); return clean(doc(o.join('')));
+}
+function parseArts(s) {
+  const L = s.replace(/\r\n?/g, '\n').split('\n'), at = n => L.flatMap((l, i) => new RegExp(`^#{${n}}\\s+\\S`).test(l) ? [i] : []), a = at(1), b = at(2), first = L.findIndex(l => l.trim()); if (first < 0) return [];
+  const gap = a.length === 1 && b.length && a[0] === first && !L.slice(a[0] + 1, b[0]).some(l => l.trim() && !/^-{3,}$/.test(l.trim())), h = a.length > 1 || a.length && !gap ? a : b.length && (gap || b[0] === first) ? b : [first];
+  return h.map((i, k) => ({ t: artTitle(L[i]), h: mdHTML(L.slice(i + 1, h[k + 1])) })).filter(x => x.t && doc(x.h).textContent.trim());
+}
+async function addArts(s) {
+  const l = parseArts(s), have = new Set(S.items.map(x => bare(x.title))), A = S.adict = normD(S.adict || newDict(1), 1), ws = live(A).filter(w => !w.ask), n = l.filter(x => { const k = bare(x.t); return !have.has(k) && have.add(k); }), old = S.items;
+  if (!l.length) return toast('الملف ده مفيهوش مقالات'); if (!n.length) return toast(`كل المقالات دي موجودة قبل كده (${num(l.length)})`);
+  if (!await ask('إضافة مقالات؟', `${num(n.length)} مقال جديد${l.length > n.length ? `، و${num(l.length - n.length)} موجودين قبل كده` : ''}:<br>${n.slice(0, 8).map(x => escH(x.t)).join('<br>')}${n.length > 8 ? '<br>…' : ''}`, 'أضف')) return;
+  await flush(); const now = Date.now(); S.items = [...old, ...n.map((a, i) => { const r = doc(a.h); wrap(scan(r, ws)); const x = { id: uid(), title: a.t, body: toText(r, A), man: 1, cr: now + i }; putH(x, clean(r)); return x; })];
+  if (!persist()) { S.items = old; return; } if (!open_()) loadArticles(); toast(`اتضاف ${num(n.length)} مقال`); if (page === 'settings') settings();
+}
 window.onPicked = async data => {
   if (!data) return; const raw = unb64(data);
   if (raw[0] === 123) { let o = null; try { o = JSON.parse(td.decode(raw)); } catch (e) { } return restore(o); }
+  if (raw[0] !== 80 || raw[1] !== 75) { const s = td.decode(raw); if (/[\0\ufffd]/.test(s)) return toast('الملف ده مش مفهوم'); if (!/[\u200b\u2060]/.test(s)) return addArts(s); }
   if (!open_()) return toast('الملف ده مش نسخة بيانات'); busy(1);
   let add = 0, dup = 0, bad = 0;
   try {

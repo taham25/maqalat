@@ -9,10 +9,16 @@ const WEB = (() => {
     load: b => get(b ? 'bak' : 'data') || '',
     save(s) { const o = get('data'); if (o === s) return true; if (o) put('bak', o); if (!put('data', s)) { put('bak', null); if (!put('data', s)) return false; } queue(); return true; },
     saveFile(name, b) { const u = URL.createObjectURL(new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))])), a = document.createElement('a'); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); onSaved(true); },
-    pickFile() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,.zip,.txt'; i.onchange = async () => { const f = i.files[0]; if (f) onPicked(b64(new Uint8Array(await f.arrayBuffer()))); }; i.click(); },
+    pickFile() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,.zip,.txt,.md'; i.onchange = async () => { const f = i.files[0]; if (f) onPicked(b64(new Uint8Array(await f.arrayBuffer()))); }; i.click(); },
     exit() { }, paint(c) { let m = document.querySelector('meta[name=theme-color]'); if (m) m.content = c; }
   };
   // ---------- المزامنة ----------
+  // آخر نسخة اتفقنا عليها مع Drive: في IndexedDB عشان مساحة localStorage تفضل كلها للبيانات
+  let dbp = null; const db = () => dbp = dbp || new Promise((ok, no) => { const r = indexedDB.open('maqalat', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  const kv = async (m, f) => { const d = await db(); return new Promise((ok, no) => { const t = d.transaction('kv', m), r = f(t.objectStore('kv')); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error); }); };
+  const baseGet = async () => { let v = null; try { v = await kv('readonly', o => o.get('base')); } catch (e) { } return J(v || get('base')); };
+  const baseDel = async () => { put('base', null); try { await kv('readwrite', o => o.delete('base')); } catch (e) { } };
+  const baseSet = async v => { try { await kv('readwrite', o => o.put(v, 'base')); put('base', null); } catch (e) { await baseDel(); if (!put('base', v)) { put('bak', null); if (!put('base', v)) toast('مساحة التخزين قربت تخلص'); } } };
   // اللي بيتزامن: المقالات والفصول (مشفرة) والقواميس والترتيب. المظهر والمسودة بيفضلوا على كل جهاز لوحده
   const PART = ['vault', 'dict', 'adict', 'ao'], IK = ['title', 'body', 'p', 'h', 'm', 'cr', 'up', 'del', 'seed', 'man'];
   const canon = v => Array.isArray(v) ? '[' + v.map(canon).join() + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).filter(k => v[k] !== undefined && v[k] !== null).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join() + '}' : JSON.stringify(v === undefined ? null : v);
@@ -51,22 +57,22 @@ const WEB = (() => {
     persist(); if (page === 'view' && find(cur) && plain.has(cur) && was === open_()) { const y = $('#mn').scrollTop; view(cur); $('#mn').scrollTop = y; } else if (page === 'settings' && was === open_()) settings(); else home();
   }
   const quiet = () => page !== 'edit' && page !== 'order' && !layer.innerHTML && !ddClose && !moving;
-  const mark = (rev, s) => { cfg.rev = rev; put('sync', JSON.stringify(cfg)); if (!put('base', JSON.stringify(s))) { put('bak', null); if (!put('base', JSON.stringify(s))) { put('base', null); toast('مساحة التخزين قربت تخلص'); } } last = Date.now(); put('at', String(last)); };
+  const mark = async (rev, s) => { await baseSet(JSON.stringify(s)); if (!cfg) return; cfg.rev = rev; put('sync', JSON.stringify(cfg)); last = Date.now(); put('at', String(last)); };
   async function sync() {
     if (!cfg) return; if (busy_) { again = true; return; } busy_ = true; clearTimeout(tm); set('run');
     try {
       for (let n = 0; n < 4; n++) {
-        const g = await call({ op: 'get', rev: cfg.rev || 0 }), base = J(get('base'));
+        const g = await call({ op: 'get', rev: cfg.rev || 0 }), base = await baseGet();
         if (g.data) { // Drive أحدث من اللي عندنا
           if (!quiet()) { set('hold'); busy_ = false; tm = setTimeout(sync, 5000); return; }
           const r = norm(sanState(g.data.data) || { items: [] }), l = norm(S); let m;
           if (fresh(l) && !S.draft && !fresh(r)) m = { s: r }; else if (!cfg.rev && fresh(r) && (l.vault || !r.vault)) m = { s: l }; else { m = merge(cfg.rev ? base : null, l, r); if (!cfg.rev && l.vault && r.vault && !same(l.vault, r.vault)) m = null; }
           if (!m) { busy_ = false; const v = await sheet('<h2>الجهاز وDrive مختلفين</h2><p>المفتاح في المكانين مش واحد، فمينفعش يتدمجوا. تختار أنهي نسخة؟ التانية هتفضل محفوظة في النسخ الاحتياطية على Drive.</p><div class="btns"><button class="btn p" data-v="r">نسخة Drive</button><button class="btn" data-v="l">نسخة الجهاز</button></div>'); busy_ = true;
-            if (v === 'l') { await call({ op: 'keep', data: pack(r) }); const p = await call({ op: 'put', rev: g.rev, data: pack(l) }); if (p.stale) continue; mark(p.rev, l); set('ok'); break; } if (v !== 'r') { set('wait'); break; } await call({ op: 'keep', data: pack(l) }); m = { s: r }; }
-          await take(m.s, m.both ? r.dict : null); mark(g.rev, r); if (m.dup) toast(`${U().a} اتعدل من جهازين، احتفظت بالنسختين`); continue;
+            if (v === 'l') { await call({ op: 'keep', data: pack(r) }); const p = await call({ op: 'put', rev: g.rev, data: pack(l) }); if (p.stale) continue; await mark(p.rev, l); set('ok'); break; } if (v !== 'r') { set('wait'); break; } await call({ op: 'keep', data: pack(l) }); m = { s: r }; }
+          await take(m.s, m.both ? r.dict : null); await mark(g.rev, r); if (m.dup) toast(`${U().a} اتعدل من جهازين، احتفظت بالنسختين`); continue;
         }
         const l = norm(S); if (g.rev && base && same(l, base)) { last = Date.now(); put('at', String(last)); set('ok'); break; }
-        const p = await call({ op: 'put', rev: g.rev, data: pack(l) }); if (p.stale) continue; mark(p.rev, l); set('ok'); break;
+        const p = await call({ op: 'put', rev: g.rev, data: pack(l) }); if (p.stale) continue; await mark(p.rev, l); set('ok'); break;
       }
       if (state === 'run') queue(2000); fails = 0;
     } catch (e) { fails++; if (e.message === 'key') set('bad'); else { set(navigator.onLine === false ? 'off_' : 'err'); tm = setTimeout(sync, Math.min(120000, 8000 * fails)); } }
@@ -75,9 +81,9 @@ const WEB = (() => {
   const pack = s => ({ maqalat: 1, at: Date.now(), data: s });
   function parse(s, c) { try { const u = new URL(s.trim()), k = u.searchParams.get('k') || (c || '').trim(); return URLRE.test(u.origin + u.pathname) && k && k.length > 15 ? { url: u.origin + u.pathname, key: k } : null; } catch (e) { return null; } }
   async function setup() {
-    if (cfg) { const v = await sheet(`<h2>Google Drive</h2><p>${text()}</p><div class="btns"><button class="btn p" data-v="s">زامن دلوقتي</button><button class="btn" data-v="c">انسخ رابط الربط لجهاز تاني</button><button class="btn d" data-v="x">افصل</button></div>`); if (v === 'c') { try { await navigator.clipboard.writeText(cfg.url + '?k=' + cfg.key); toast('اتنسخ'); } catch (e) { toast('المتصفح منع النسخ'); } } if (v === 's') { await sync(); if (page === 'settings') toast(text()); } if (v === 'x' && await ask('تفصل المزامنة؟', 'اللي على الجهاز وعلى Drive هيفضلوا زي ما هم، بس مش هيتحدثوا مع بعض.', 'افصل')) { cfg = null; clearTimeout(tm); for (const k of ['sync', 'base', 'at']) put(k, null); set('off'); } return; }
+    if (cfg) { const v = await sheet(`<h2>Google Drive</h2><p>${text()}</p><div class="btns"><button class="btn p" data-v="s">زامن دلوقتي</button><button class="btn" data-v="c">انسخ رابط الربط لجهاز تاني</button><button class="btn d" data-v="x">افصل</button></div>`); if (v === 'c') { try { await navigator.clipboard.writeText(cfg.url + '?k=' + cfg.key); toast('اتنسخ'); } catch (e) { toast('المتصفح منع النسخ'); } } if (v === 's') { await sync(); if (page === 'settings') toast(text()); } if (v === 'x' && await ask('تفصل المزامنة؟', 'اللي على الجهاز وعلى Drive هيفضلوا زي ما هم، بس مش هيتحدثوا مع بعض.', 'افصل')) { cfg = null; clearTimeout(tm); for (const k of ['sync', 'at']) put(k, null); await baseDel(); set('off'); } return; }
     let t = '', kc = ''; const v = await sheet('<h2>ربط Google Drive</h2><p>الصق رابط السكريبت وكود الربط. لو معاك رابط ربط من جهاز تاني، الصقه لوحده وسيب الكود فاضي.</p><div class="fld"><input id="gu" dir="ltr" placeholder="https://script.google.com/…" aria-label="رابط السكريبت" autocomplete="off"></div><div class="fld"><input id="gk" dir="ltr" placeholder="كود الربط" aria-label="كود الربط" autocomplete="off"></div><div class="btns"><button class="btn p" data-v="1">اربط</button><button class="btn" data-v="">إلغاء</button></div>', () => { $('#gu').oninput = e => t = e.target.value; $('#gk').oninput = e => kc = e.target.value; $('#gu').focus(); });
-    if (!v) return; const c = parse(t, kc); if (!c) return toast('الرابط ده مش مظبوط'); cfg = { ...c, rev: 0 }; put('base', null); await sync(); if (state === 'bad' || state === 'err' && !cfg.rev) { const m = text(); cfg = null; clearTimeout(tm); put('sync', null); set('off'); return toast(m === LABEL.bad ? m : 'مقدرتش أوصل للسكريبت، راجع الرابط'); } put('sync', JSON.stringify(cfg)); if (state === 'ok') toast('اتربط بـ Drive');
+    if (!v) return; const c = parse(t, kc); if (!c) return toast('الرابط ده مش مظبوط'); cfg = { ...c, rev: 0 }; await baseDel(); await sync(); if (state === 'bad' || state === 'err' && !cfg.rev) { const m = text(); cfg = null; clearTimeout(tm); put('sync', null); set('off'); return toast(m === LABEL.bad ? m : 'مقدرتش أوصل للسكريبت، راجع الرابط'); } put('sync', JSON.stringify(cfg)); if (state === 'ok') toast('اتربط بـ Drive');
   }
   // ---------- المتصفح ----------
   addEventListener('online', () => queue(500)); document.addEventListener('visibilitychange', () => { if (cfg) document.hidden ? queue(50) : queue(300); }); setInterval(() => { if (cfg && !document.hidden && !busy_ && state !== 'bad') sync(); }, 60000);
