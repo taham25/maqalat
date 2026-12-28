@@ -21,11 +21,29 @@ const born = x => { if (x.cr) return x.cr; const t = parseInt(x.id.slice(0, 8), 
 // تنسيق كلمات قاموس المقالات على نص مقال جاهز
 function artH(b) { const d = S.adict, ws = d ? live(d).filter(w => !w.ask) : []; if (!ws.length) return; const r = doc(flat(b)); return wrap(scan(r, ws)) ? clean(r) : undefined; }
 const putH = (x, h) => { if (h && h !== flat(x.body)) x.h = h; else delete x.h; };
-function loadArticles() { plain = new Map(S.items.filter(x => !x.del).map(x => [x.id, { t: x.title, b: x.body, h: x.h ? clean(doc(x.h)) : flat(x.body), m: x.m, cr: born(x), up: x.up }])); D = S.adict = normD(S.adict || newDict(1), 1); draft = S.adraft || null; ed = null; css(); }
+function loadArticles() { plain = new Map(S.items.filter(x => !x.del).map(x => [x.id, { t: x.title, b: x.body, h: x.h ? clean(doc(x.h)) : flat(x.body), m: x.m, cr: born(x), up: x.up }])); D = S.adict = normD(S.adict || newDict(1), 1); draft = S.adraft || null; ed = null; remask(); }
 // العنوان من غير أي رقم مكتوب جواه، والرقم ييجي من مكان الفصل
+// ---------- تبديل الكلمات ----------
+// العرض بس: النص المحفوظ والمزامنة والتصدير على الأصل دايما. S.mk = رقم العشوائية على الجهاز ده
+let MM = null, MT = new Map(), MW = [], MV = new Map(); const masked = () => !!(S && S.mk && open_());
+function remask() { MT = new Map(); MM = masked() ? repMap(live(D), D.types, S.mk) : null; MW = []; MV = new Map();
+  if (MM) for (const w of live(D)) { const v = MM.get(w.id); if (!v) continue; const t = D.types.find(k => k.id === w.ty), add = (x, y) => { const id = w.id + '|' + x; MW.push({ ...w, id, w: x, v: +(x !== w.w) }); MV.set(id, y); }; add(w.w, v);
+    // نفس الكلمة بـ"ال" أو من غيرها أو بعد "لل"
+    if (t && guessRep(t) === 'w' && !/\s/.test(w.w)) { const al = /^ال.{3,}/.test(w.w), b = al ? w.w.slice(2) : w.w, c = al ? v.replace(/^ال/, '') : v; if (b.length > 2) { add(al ? b : 'ال' + b, al ? c : 'ال' + c); add('ل' + b, 'ل' + c); } } }
+  MW.sort((a, b) => a.v - b.v); css(); } // المكتوبة في القاموس بنفسها قبل المستنتجة
+// إعادة رسم اللي ورا القاموس
+const redraw = () => { if (page === 'home') home(); else if (page === 'view' && cur) view(cur); };
+const mk = w => MM && MM.get(w.id) || w.w;
+function maskDom(r) {
+  if (!MM) return r; r.querySelectorAll('[data-w],[data-x]').forEach(e => { const v = MM.get(e.dataset.w || e.dataset.x); if (v) e.textContent = v; });
+  const ms = scan(r, MW); for (const m of ms.reverse()) m.node.data = m.node.data.slice(0, m.s) + MV.get(m.id) + m.node.data.slice(m.e); return r;
+}
+function maskT(t) { if (!MM || !t) return t; if (!MT.has(t)) { const r = document.createElement('div'), p = document.createElement('p'); p.textContent = t; r.append(p); MT.set(t, maskDom(r).textContent); } return MT.get(t); }
+// الكتابة والتعديل على الكلام الأصلي بس
+async function needOff() { if (!masked()) return true; if (!await ask('الكلمات متبدلة دلوقتي', 'لازم ترجع لأصلها الأول عشان تكتب أو تعدّل.', 'رجّعها')) return false; delete S.mk; persist(); remask(); redraw(); return true; }
 const cleanT = t => /^(ال)?فصل\s*[\d٠-٩]+\s*$/.test(t) ? '' : t.replace(/^[\d٠-٩]+\s*[.\-:)]\s+/, '');
 const pos = x => docs().indexOf(x) + 1;
-const ttl = x => { const c = plain.get(x.id); return open_() ? `${pos(x)}. ${cleanT(c.t)}`.trim() : c.t || 'بدون عنوان'; };
+const ttl = x => { const c = plain.get(x.id); return open_() ? `${pos(x)}. ${maskT(cleanT(c.t))}`.trim() : c.t || 'بدون عنوان'; };
 function setOrder(l) { if (!open_()) { S.ao = l.map(x => x.id); return; } const at = l.map(x => S.items.indexOf(x)).sort((a, b) => a - b); at.forEach((i, k) => S.items[i] = l[k]); }
 function moveTo(x, n) { const l = docs().filter(y => y !== x); l.splice(Math.max(0, Math.min(l.length, Math.round(n) - 1)), 0, x); setOrder(l); }
 const words = s => (s.match(/\S+/g) || []).length;
@@ -50,7 +68,7 @@ function persist() {
   if (!ok) toast('الحفظ فشل، راجع مساحة التخزين');
   return ok;
 }
-const VER = '2.0'; // رقم الإصدار: يزيد مع كل نشر، وبيظهر جنب العنوان
+const VER = '2.1'; // رقم الإصدار: يزيد مع كل نشر، وبيظهر جنب العنوان
 const ZMIN = 12, ZMAX = 32; // حدود حجم الخط في العرض وفي أدوات التنسيق
 const FONTS = [['plex', 'بلكس', 'UI', 1, 1], ['readex-pro', 'ريدكس', 'readex-pro', 1, 1], ['vazirmatn', 'وزير متن', 'vazirmatn', 1, 1], ['almarai', 'المراعي', 'almarai', 1, 1], ['cairo', 'كايرو', 'cairo', .97, 1.06], ['markazi-text', 'مركزي', 'markazi-text', 1.2, .92], ['noto-naskh-arabic', 'نسخ', 'noto-naskh-arabic', 1.02, 1.1], ['amiri', 'الأميري', 'amiri', 1.14, 1.08]];
 const BG = { day: '#f3f6f5', night: '#101615', paper: '#f4ead3', black: '#000000' };
@@ -106,7 +124,7 @@ function paintList() {
 function view(id) {
   page = 'view'; cur = id; ed = null; look(); const x = find(id), c = plain.get(id);
   app.innerHTML = `<div class="page view"><header class="sub"><button class="ic" id="bk" aria-label="رجوع">${ic('back')}</button><h1></h1><button class="ic" id="aa" aria-label="شكل القراءة">Aa</button><button class="ic" id="ed" aria-label="تعديل">${ic('pen')}</button><button class="ic" id="mo" aria-label="خيارات">${ic('more')}</button></header>
-  <main id="mn"><h2 class="wt">${escH(ttl(x))}</h2>${open_() ? `<button class="dl ed_" id="de">تاريخ الأحداث: <b>${evOf(x) ? evNice(evOf(x)) : 'أضف'}</b>${ic('fwd')}</button>` : ''}<button class="dl" id="dt">${escH(metaLine(x))}${ic('fwd')}</button><div class="tx">${c.h}</div></main>${quickBtn()}</div>`;
+  <main id="mn"><h2 class="wt">${escH(ttl(x))}</h2>${open_() ? `<button class="dl ed_" id="de">تاريخ الأحداث: <b>${evOf(x) ? evNice(evOf(x)) : 'أضف'}</b>${ic('fwd')}</button>` : ''}<button class="dl" id="dt">${escH(metaLine(x))}${ic('fwd')}</button><div class="tx">${MM ? maskDom(doc(c.h)).innerHTML : c.h}</div></main>${quickBtn()}</div>`;
   $('#bk').onclick = back; $('#aa').onclick = aaSheet; $('#ed').onclick = () => edit(id); $('#mo').onclick = () => docMenu(x); $('#dt').onclick = () => detail(x); if ($('#de')) $('#de').onclick = () => { detail(x); const i = $('#ev input'); if (i) i.focus(); }; if ($('#qk')) $('#qk').onclick = quick;
   markRuns($('.view .tx')); const m = $('#mn'), v = $('.view'); let last = 0; const t0 = Date.now(); m.onscroll = () => { const y = m.scrollTop; if (Date.now() - t0 < 400) { last = y; return; } if (Math.abs(y - last) < 8) return; v.classList.toggle('hide', y > last && y > 90); last = y; }; m.onclick = () => v.classList.remove('hide'); if (wide()) WIDE.page();
 }
@@ -189,7 +207,7 @@ function settings() {
   <h3>التفاصيل</h3><div class="box">${it('fs', 'الحقول', 'حقولك الخاصة في تفاصيل كل ' + U().a)}</div>
   ${window.WEB ? WEB.row(it) : ''}<h3>البيانات</h3><div class="box">${it('bx', 'تصدير البيانات', 'نسخة كاملة من التطبيق في ملف واحد')}${it('bi', 'استيراد البيانات', 'من نسخة صدرتها قبل كده')}${it('ba', 'إضافة مقالات من ملف', 'ملف نصي فيه مقال أو أكتر، والمكرر مش بيتضاف')}${before ? it('bu', 'تراجع عن آخر استيراد أو نقل أو ضم', 'البيانات ترجع زي ما كانت قبله') : ''}</div>
   ${o ? `<h3>الفصول المشفرة</h3><div class="box">${movable().mine.length && (movable().old.length || movable().rest.length) ? it('mv', 'نقل الفصول لمقالاتك', 'ورا مقالاتك الفاضية بالترتيب، ومسح المقالات القديمة') : ''}${it('ex', 'تصدير المقالات المشفرة', 'ملف zip فيه كل فصل جوه مقاله')}${it('al', 'تصدير الألجوريذم والباسورد', 'ملف منفصل، الباسورد مكتوب فيه صريح')}${it('im', 'استيراد مقالات مشفرة', 'لو الملف بباسورد تاني هيطلبه منك')}</div>
-  ${del.length ? `<h3>المحذوفات</h3><div class="box">${del.map(x => `<button class="it" data-del="${x.id}"><div>${esc(plain.get(x.id).t || 'بدون عنوان')}<small>${esc(x.title)}</small></div></button>`).join('')}</div>` : ''}` : ''}</main>${quickBtn()}</div>`;
+  ${del.length ? `<h3>المحذوفات</h3><div class="box">${del.map(x => `<button class="it" data-del="${x.id}"><div>${esc(maskT(plain.get(x.id).t) || 'بدون عنوان')}<small>${esc(x.title)}</small></div></button>`).join('')}</div>` : ''}` : ''}</main>${quickBtn()}</div>`;
   $('#cp').onclick = changeApi; $('#fs').onclick = fieldsSheet; $('#bx').onclick = backup; if (window.WEB) WEB.bind(); $('#bi').onclick = $('#ba').onclick = () => N.pickFile(); if (before) $('#bu').onclick = async () => { if (await ask('تراجع؟', 'البيانات هترجع زي ما كانت قبل آخر استيراد أو نقل أو ضم، وأي كتابة بعده هتروح.', 'تراجع')) swapIn(before, null); }; if (o && $('#qk')) $('#qk').onclick = quick; const paintBg = () => app.querySelectorAll('[data-bg]').forEach(b => b.classList.toggle('on', b.dataset.bg === S.bg)); paintBg();
   $('#bk').onclick = back; $('#ey').onclick = () => { const a = $('#api'); if (PT !== 'password') a.classList.toggle('sec'); else a.type = a.type === 'password' ? 'text' : 'password'; };
   $('#api').onkeydown = e => { if (e.key === 'Enter') back(); };
@@ -210,7 +228,7 @@ async function checkKey(v) { const k = await deriveKey(v, unb64(S.vault.salt)); 
 async function openAll(k, v) {
   const m = new Map(); for (const x of S.items) if (x.p) { const c = await unseal(k, unb64(x.p)); c.h = c.h ? clean(doc(c.h)) : fromText(c.b); c.cr = c.cr || born({ id: c.id }); m.set(x.id, c); }
   const d = normD(S.dict ? await unseal(k, unb64(S.dict)) : newDict()), df = S.draft ? await unseal(k, unb64(S.draft)) : null;
-  plain = m; D = d; draft = df; key = k; if (v) pw = v; css(); S.items.forEach(x => x.p && grow(x, words(m.get(x.id).b)));
+  plain = m; D = d; draft = df; key = k; if (v) pw = v; remask(); S.items.forEach(x => x.p && grow(x, words(m.get(x.id).b)));
 }
 async function apply(v) {            // بتتنفذ عند الخروج من الإعدادات. الخانة ما بتتحفظش في أي حالة
   if (!v) return true;
@@ -329,7 +347,7 @@ window.onPicked = async data => {
         const x = { id: find(c.id) || !OKID.test(c.id) ? uid() : c.id, title, body, p: '-' }; art(x, c.ad); plain.set(x.id, { t: String(c.t), b, h, m: cleanM(c.m), cr: +c.cr || born({ id: c.id }), up: +c.up || 0 }); await store(x); S.items.push(x); add++;
       } catch (e) { bad++; }
     }
-    S.dict = await sealB(D); css(); persist(); busy(0); toast(`اتضاف ${add}، موجود قبل كده ${dup}، ما اتفكش ${bad}`);
+    S.dict = await sealB(D); remask(); persist(); busy(0); toast(`اتضاف ${add}، موجود قبل كده ${dup}، ما اتفكش ${bad}`);
   } catch (e) { busy(0); toast('الملف ده مش مفهوم'); }
   if (page === 'settings') settings();
 };
