@@ -50,7 +50,7 @@ function persist() {
   if (!ok) toast('الحفظ فشل، راجع مساحة التخزين');
   return ok;
 }
-const VER = '1.9'; // رقم الإصدار: يزيد مع كل نشر، وبيظهر جنب العنوان
+const VER = '2.0'; // رقم الإصدار: يزيد مع كل نشر، وبيظهر جنب العنوان
 const ZMIN = 12, ZMAX = 32; // حدود حجم الخط في العرض وفي أدوات التنسيق
 const FONTS = [['plex', 'بلكس', 'UI', 1, 1], ['readex-pro', 'ريدكس', 'readex-pro', 1, 1], ['vazirmatn', 'وزير متن', 'vazirmatn', 1, 1], ['almarai', 'المراعي', 'almarai', 1, 1], ['cairo', 'كايرو', 'cairo', .97, 1.06], ['markazi-text', 'مركزي', 'markazi-text', 1.2, .92], ['noto-naskh-arabic', 'نسخ', 'noto-naskh-arabic', 1.02, 1.1], ['amiri', 'الأميري', 'amiri', 1.14, 1.08]];
 const BG = { day: '#f3f6f5', night: '#101615', paper: '#f4ead3', black: '#000000' };
