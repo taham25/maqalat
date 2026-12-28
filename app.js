@@ -68,7 +68,7 @@ function persist() {
   if (!ok) toast('الحفظ فشل، راجع مساحة التخزين');
   return ok;
 }
-const VER = '2.1'; // رقم الإصدار: يزيد مع كل نشر، وبيظهر جنب العنوان
+const VER = '2.2'; // رقم الإصدار: يزيد مع كل نشر، وبيظهر جنب العنوان
 const ZMIN = 12, ZMAX = 32; // حدود حجم الخط في العرض وفي أدوات التنسيق
 const FONTS = [['plex', 'بلكس', 'UI', 1, 1], ['readex-pro', 'ريدكس', 'readex-pro', 1, 1], ['vazirmatn', 'وزير متن', 'vazirmatn', 1, 1], ['almarai', 'المراعي', 'almarai', 1, 1], ['cairo', 'كايرو', 'cairo', .97, 1.06], ['markazi-text', 'مركزي', 'markazi-text', 1.2, .92], ['noto-naskh-arabic', 'نسخ', 'noto-naskh-arabic', 1.02, 1.1], ['amiri', 'الأميري', 'amiri', 1.14, 1.08]];
 const BG = { day: '#f3f6f5', night: '#101615', paper: '#f4ead3', black: '#000000' };
@@ -206,8 +206,9 @@ function settings() {
   <h3>اضف API</h3><div class="fld"><input id="api" type="${PT}" dir="auto" placeholder="API key" aria-label="API key" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="ic" id="ey" aria-label="إظهار">${ic('eye')}</button></div><div class="box">${it('cp', 'Change API', 'تغيير المفتاح الحالي بمفتاح جديد')}</div>
   <h3>التفاصيل</h3><div class="box">${it('fs', 'الحقول', 'حقولك الخاصة في تفاصيل كل ' + U().a)}</div>
   ${window.WEB ? WEB.row(it) : ''}<h3>البيانات</h3><div class="box">${it('bx', 'تصدير البيانات', 'نسخة كاملة من التطبيق في ملف واحد')}${it('bi', 'استيراد البيانات', 'من نسخة صدرتها قبل كده')}${it('ba', 'إضافة مقالات من ملف', 'ملف نصي فيه مقال أو أكتر، والمكرر مش بيتضاف')}${before ? it('bu', 'تراجع عن آخر استيراد أو نقل أو ضم', 'البيانات ترجع زي ما كانت قبله') : ''}</div>
-  ${o ? `<h3>الفصول المشفرة</h3><div class="box">${movable().mine.length && (movable().old.length || movable().rest.length) ? it('mv', 'نقل الفصول لمقالاتك', 'ورا مقالاتك الفاضية بالترتيب، ومسح المقالات القديمة') : ''}${it('ex', 'تصدير المقالات المشفرة', 'ملف zip فيه كل فصل جوه مقاله')}${it('al', 'تصدير الألجوريذم والباسورد', 'ملف منفصل، الباسورد مكتوب فيه صريح')}${it('im', 'استيراد مقالات مشفرة', 'لو الملف بباسورد تاني هيطلبه منك')}</div>
+  ${o ? `<h3>قفل الفصول بعد ما تسيب التطبيق</h3><div class="chk" id="lk">${LOCKS.map(l => `<button data-lk="${l[0]}" aria-pressed="${l[0] === lockMin()}" class="${l[0] === lockMin() ? 'on' : ''}">${l[1]}</button>`).join('')}</div><h3>الفصول المشفرة</h3><div class="box">${movable().mine.length && (movable().old.length || movable().rest.length) ? it('mv', 'نقل الفصول لمقالاتك', 'ورا مقالاتك الفاضية بالترتيب، ومسح المقالات القديمة') : ''}${it('ex', 'تصدير المقالات المشفرة', 'ملف zip فيه كل فصل جوه مقاله')}${it('al', 'تصدير الألجوريذم والباسورد', 'ملف منفصل، الباسورد مكتوب فيه صريح')}${it('im', 'استيراد مقالات مشفرة', 'لو الملف بباسورد تاني هيطلبه منك')}</div>
   ${del.length ? `<h3>المحذوفات</h3><div class="box">${del.map(x => `<button class="it" data-del="${x.id}"><div>${esc(maskT(plain.get(x.id).t) || 'بدون عنوان')}<small>${esc(x.title)}</small></div></button>`).join('')}</div>` : ''}` : ''}</main>${quickBtn()}</div>`;
+  app.querySelectorAll('[data-lk]').forEach(b => b.onclick = () => { S.lk = +b.dataset.lk; persist(); app.querySelectorAll('[data-lk]').forEach(z => { z.classList.toggle('on', z === b); z.setAttribute('aria-pressed', z === b); }); });
   $('#cp').onclick = changeApi; $('#fs').onclick = fieldsSheet; $('#bx').onclick = backup; if (window.WEB) WEB.bind(); $('#bi').onclick = $('#ba').onclick = () => N.pickFile(); if (before) $('#bu').onclick = async () => { if (await ask('تراجع؟', 'البيانات هترجع زي ما كانت قبل آخر استيراد أو نقل أو ضم، وأي كتابة بعده هتروح.', 'تراجع')) swapIn(before, null); }; if (o && $('#qk')) $('#qk').onclick = quick; const paintBg = () => app.querySelectorAll('[data-bg]').forEach(b => b.classList.toggle('on', b.dataset.bg === S.bg)); paintBg();
   $('#bk').onclick = back; $('#ey').onclick = () => { const a = $('#api'); if (PT !== 'password') a.classList.toggle('sec'); else a.type = a.type === 'password' ? 'text' : 'password'; };
   $('#api').onkeydown = e => { if (e.key === 'Enter') back(); };
@@ -292,7 +293,7 @@ function sanState(d) {
   if (r.vault) { if (B(d.dict)) r.dict = d.dict; if (B(d.draft)) r.draft = d.draft; } if (Array.isArray(d.ao)) r.ao = d.ao.filter(i => ids.has(i)); if (d.adict) r.adict = d.adict; const a = d.adraft; if (a && typeof a.h === 'string') r.adraft = { id: a.id && ids.has(a.id) ? a.id : null, t: str(a.t), h: clean(doc(a.h)) };
   const q = d.rd || {}, n = v => [0, 1, 2].includes(v) ? v : 1; r.rd = { f: FONTS.some(f => f[0] === q.f) ? q.f : 'plex', lh: n(q.lh), ps: n(q.ps), mg: n(q.mg), al: q.al === 'justify' ? 'justify' : 'start' }; r.bg = BG[d.bg] ? d.bg : 'day'; return r;
 }
-function swapIn(json, keep) { const old = JSON.stringify(S), n = JSON.parse(json); S = n; key = null; pw = null; loadArticles(); if (!persist()) { S = JSON.parse(old); loadArticles(); home(); return; } before = keep; home(); toast('البيانات اترجعت'); }
+function swapIn(json, keep) { const old = JSON.stringify(S), n = JSON.parse(json); n.lk = S.lk; S = n; key = null; pw = null; loadArticles(); if (!persist()) { S = JSON.parse(old); loadArticles(); home(); return; } before = keep; home(); toast('البيانات اترجعت'); }
 async function restore(o) {
   const n = o && o.maqalat === 1 && sanState(o.data); if (!n || !n.items.length) return toast('الملف ده مش نسخة بيانات');
   const c = l => num(l.filter(x => !x.del).length); await flush();
@@ -367,10 +368,18 @@ async function back() {
   } finally { moving = false; }
 }
 window.goBack = back;
+// ---------- قفل الفصول بعد الخروج ----------
+const LOCKS = [[0, 'فورًا'], [1, 'دقيقة'], [5, '5 دقايق']], lockMin = () => LOCKS.some(l => l[0] === S.lk) ? S.lk : 5;
+let lockT = 0, fileAt = 0, wait_ = 5;
+for (const k of ['pickFile', 'saveFile']) { const f = N[k]; if (!window.Native || window.WEB) N[k] = (...a) => { fileAt = Date.now(); return f.apply(N, a); }; }
+// لو فيه تشفير أو تصدير شغال يستنى لما يخلص
+async function lockIdle() { while (layer.querySelector('.busy')) await new Promise(r => setTimeout(r, 200)); return quick(); }
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden) {
     hiddenAt = Date.now(); const a = $('#api'), v = a && a.value;
     if (page === 'edit') queueDraft(true); await flush();
-    if (a && open_() && v && v !== pw) quick();
-  } else if (open_() && Date.now() - hiddenAt > 5 * 60000) quick();
+    if (a && open_() && v && v !== pw) return quick();
+    // اختيار ملف أو حفظه بيطلّع من التطبيق لحظة، وده مش خروج
+    const m = Date.now() - fileAt < 3000 ? 5 : lockMin(); clearTimeout(lockT); if (document.hidden && open_()) { wait_ = m; if (m) lockT = setTimeout(lockIdle, m * 60000); else lockIdle(); }
+  } else { clearTimeout(lockT); if (open_() && Date.now() - hiddenAt >= wait_ * 60000) lockIdle(); }
 });
